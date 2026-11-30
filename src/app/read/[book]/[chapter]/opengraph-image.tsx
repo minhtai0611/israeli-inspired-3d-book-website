@@ -7,7 +7,7 @@ import { viBook } from "@/lib/vi";
 // Google Fonts round-trip at build time.
 async function loadFonts() {
   const [cg] = await Promise.all([
-    readFile(join(process.cwd(), "public/fonts/cormorant-garamond-vietnamese-700-normal.woff2")),
+    readFile(join(process.cwd(), "public/fonts/cormorant-garamond-vietnamese-700-normal.woff")),
   ]);
   return [
     { name: "Cormorant Garamond", data: cg, weight: 700 as const, style: "normal" as const },

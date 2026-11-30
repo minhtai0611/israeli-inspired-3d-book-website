@@ -7,8 +7,8 @@ import { join } from "node:path";
 // Frank Ruhl Libre covers Hebrew, Cormorant covers Vietnamese/Latin.
 async function loadFonts() {
   const [fr, cg] = await Promise.all([
-    readFile(join(process.cwd(), "public/fonts/frank-ruhl-libre-hebrew-700-normal.woff2")),
-    readFile(join(process.cwd(), "public/fonts/cormorant-garamond-vietnamese-700-normal.woff2")),
+    readFile(join(process.cwd(), "public/fonts/frank-ruhl-libre-hebrew-700-normal.woff")),
+    readFile(join(process.cwd(), "public/fonts/cormorant-garamond-vietnamese-700-normal.woff")),
   ]);
   return [
     { name: "Frank Ruhl Libre", data: fr, weight: 700 as const, style: "normal" as const },
