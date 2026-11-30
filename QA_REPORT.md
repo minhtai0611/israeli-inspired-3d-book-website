@@ -76,6 +76,9 @@ report records the partial result and routes verification to CI with full networ
 
 ## 5. Emulator/device checklist for the owner (5–10 min, blocks release)
 
+0. **Before installing anything:** open the branch's Vercel preview on the device browser —
+   `https://israeli-inspired-3d-book-website-96fqgy0o1-minh-tais-projects.vercel.app` (PR checks → Vercel → success, sha `74e1016`, 2026-11-30 04:46 UTC) —
+   and confirm the two reported defects are gone: (a) reader text renders **without** raw HTML/entities mixed in; (b) Hebrew is RTL, English LTR, and — in the Android app — the native top bar/bottom nav replace the website chrome.
 1. `adb install artifacts/app-debug.apk` → launch Sifria.
 2. Home renders; tap "Đọc Sáng Thế Ký · Chương 1" → reader loads Hebrew+English.
 3. Rotate device; font-scale A+/A−; toggle HE/EN.

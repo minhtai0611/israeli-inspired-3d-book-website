@@ -198,7 +198,9 @@ The **Capacitor-shell simulation is Chromium with the native platform global inj
 
 ## 9. Release
 
-- **Web:** deploys via the normal Vercel pipeline **on merge of this branch to master** — nothing has been deployed from this branch and production is unchanged. The raw-HTML and Android-chrome fixes are *web* changes; they reach the installed APK only through that deploy.
+- **Web:** deploys via the normal Vercel pipeline **on merge of this branch to master** — production is unchanged. The raw-HTML and Android-chrome fixes are *web* changes; they reach the installed APK only through that deploy. **However, this branch has a live Vercel preview deployment** (PR checks, `Vercel` → success, 2026-11-30 04:46 UTC, sha `74e1016`):
+  `https://israeli-inspired-3d-book-website-96fqgy0o1-minh-tais-projects.vercel.app`
+  Any browser — including an Android device — opens the repaired site there today. Note: the preview host is not in the APK's intent filters, so it opens in Chrome rather than in-app.
 - **Android (test APK):** the `test-latest` pre-release currently carries `sifria-test.apk` built from `c7fe972` — which **predates both repair commits** (`ac81dd3` content pipeline, `08229b0` native chrome) and is functionally identical to a rebuild, because this repair changed **no** files under `android/`, `offline-shell/`, `capacitor.config.ts` or `public/`. A re-cut debug test APK from the final repair commit is published on this branch's push of the marker commit (same `[publish-test-apk]` convention, e.g. `android-build.yml`'s `publish-test-apk` job, `softprops/action-gh-release@v2`): it refreshes the release name to the repair-branch SHA and regenerates SHA256SUMS. **It does not by itself change anything a tester sees — the fixes live in the web app the shell loads.** To test the repair on-device: merge to master (owner authorization) → Vercel deploy → open the installed APK.
 - Release signing, keystore, Play upload: unchanged, owner-only steps (BUILD_INSTRUCTIONS.md §4).
 
