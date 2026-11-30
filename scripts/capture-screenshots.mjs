@@ -30,7 +30,7 @@ mkdirSync(outDir, { recursive: true });
 const PAGES = [
   { path: "/", name: "home" },
   { path: "/library", name: "library" },
-  { path: "/search?q=Torah", name: "search" },
+  { path: "/search", name: "search" },
   { path: "/read/Genesis/1", name: "read-genesis-1", reader: true },
   { path: "/read/Psalms/23", name: "read-psalms-23", reader: true },
 ];
