@@ -128,13 +128,17 @@ jobs:
           set -e
           mkdir -p artifacts
           cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/
-          cp android/app/build/outputs/apk/release/app-release.apk artifacts/ || true
-          cp android/app/build/outputs/bundle/release/app-release.aab artifacts/ || true
+          # Signed builds produce app-release.apk; UNSIGNED builds produce
+          # app-release-unsigned.apk — copy whichever exists and report which it is.
+          RELEASE_APK=$(ls android/app/build/outputs/apk/release/app-release*.apk 2>/dev/null | head -n 1 || true)
+          if [ -n "$RELEASE_APK" ]; then cp "$RELEASE_APK" artifacts/; else echo "::error::release APK not found"; exit 1; fi
+          cp android/app/build/outputs/bundle/release/app-release.aab artifacts/ || { echo "::error::release AAB not found"; exit 1; }
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           echo "== Debug APK signature (should report v2/v3 debug) =="
           "$APKSIGNER" verify --print-certs artifacts/app-debug.apk || true
           echo "== Release APK signature (unsigned unless secrets configured) =="
-          "$APKSIGNER" verify --print-certs artifacts/app-release.apk || echo "release apk is UNSIGNED (expected without RELEASE_KEYSTORE_* secrets)"
+          RELEASE_APK_NAME=$(basename "$(ls artifacts/app-release*.apk | head -n 1)")
+          "$APKSIGNER" verify --print-certs "artifacts/$RELEASE_APK_NAME" || echo "$RELEASE_APK_NAME is UNSIGNED (expected without RELEASE_KEYSTORE_* secrets)"
           echo "== Checksums =="
           sha256sum artifacts/* | tee artifacts/SHA256SUMS.txt
           ls -la artifacts
