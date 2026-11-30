@@ -63,6 +63,7 @@ jobs:
           # time (Neon is only touched per request). This mirrors ci.yml.
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
           NEXT_PUBLIC_SITE_URL: https://israeli-inspired-3d-book-website.vercel.app
+          SEFARIA_FETCH_TIMEOUT_MS: "20000"
 
       - name: Upload build log on failure
         if: failure()

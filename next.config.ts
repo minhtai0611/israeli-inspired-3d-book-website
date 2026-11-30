@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
   // reliable without changing any runtime behavior.
   experimental: {
     staticGenerationMaxConcurrency: 2,
-    staticGenerationRetryCount: 2,
+    staticGenerationRetryCount: 3,
   },
   async headers() {
     return [

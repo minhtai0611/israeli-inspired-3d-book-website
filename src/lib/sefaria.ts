@@ -3,6 +3,10 @@
 import { eq } from "drizzle-orm";
 
 const SEFARIA_BASE = "https://www.sefaria.org/api";
+// Sefaria upstream timeout. 8s in production (fail fast, ISR revalidates on
+// demand), but CI builds may set SEFARIA_FETCH_TIMEOUT_MS=20000 — prerendering
+// 400+ pages fires a burst of requests that Sefaria answers slowly from CI IPs.
+const SEFARIA_TIMEOUT_MS = Number(process.env.SEFARIA_FETCH_TIMEOUT_MS ?? 8000) || 8000;
 const CHAPTER_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type SefariaText = {
@@ -109,7 +113,7 @@ async function sefariaFetch<T>(path: string, revalidate = 60 * 60 * 6): Promise<
     res = await fetchWithRetry(`${SEFARIA_BASE}${path}`, {
       next: { revalidate },
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(SEFARIA_TIMEOUT_MS),
     });
   } catch (e) {
     throw new SefariaUpstreamError(`Network error fetching Sefaria ${path}: ${String(e)}`);
@@ -271,7 +275,7 @@ export async function searchVerses(query: string, page = 1): Promise<VerseSearch
         aggs: ["path"],
         source_proj: true,
       }),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(SEFARIA_TIMEOUT_MS),
     });
   } catch (e) {
     throw new SefariaUpstreamError(`Network error calling Sefaria search-wrapper: ${String(e)}`);
