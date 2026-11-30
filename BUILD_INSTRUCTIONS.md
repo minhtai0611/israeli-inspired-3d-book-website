@@ -123,6 +123,9 @@ npm run android:assets   # regenerates every mipmap/splash from public/icon.svg 
 | `./gradlew` permission denied | `chmod +x android/gradlew` (CI does this) |
 | SDK location not found | `echo "sdk.dir=$ANDROID_HOME" > android/local.properties` (never committed) |
 | Release APK unsigned | missing env/secrets → see §4; **expected behavior**, not a bug |
+| Visual Check `Capture` step: `::error::<name>` annotations | render assertions failed — read the annotations (`gh api repos/<o>/<r>/check-runs/<id>/annotations`), not the log; log hosts unreachable from sandboxed sessions |
+| Visual Check `Attach … test-latest` fails, everything else green | job `permissions:` missing `contents: write` |
+| Visual Check capture/e2e: `/search` never renders | `npm start` (or Playwright's webServer) booted **without** `DATABASE_URL` — `@/db` throws at import → 500. The workflow sets it at workflow level; keep it |
 | `cap sync` overwrites edits in `android/` | generated dirs are git-ignored; edit `offline-shell/` and `capacitor.config.ts` instead |
 
 > **Downloading artifacts from CI:** this repo's build box could not reach GitHub's artifact storage, so artifacts are not vendored into git — open the PR's Checks → the green Android Build run → **sifria-android-artifacts** (30-day retention). Nothing is published anywhere else.
@@ -135,6 +138,7 @@ npm run android:assets   # regenerates every mipmap/splash from public/icon.svg 
 | `web-build.yml` (new) | web production build + audit | no |
 | `android-build.yml` (new) | debug APK + release APK/AAB artifacts (30-day retention) | no — artifacts only |
 | `android-release.yml` (new) | signed artifacts + GitHub Release, tag-only, `production` environment | GitHub Release only; **never Play** |
+| `visual-check.yml` (repair) | live-Sefaria build + Chromium screenshots + DOM/e2e assertions | on success only: PNGs attached to the public `test-latest` pre-release (`contents: write` — do not remove, or `gh release upload` exits 1) |
 
 ## 9. Rollback
 

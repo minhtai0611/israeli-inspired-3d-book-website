@@ -35,9 +35,12 @@ served as-is from Sefaria.
 
 The site ships as a native Android app, **Sifria** (`com.sifria.app`), built with **Capacitor 8**.
 It is a thin, hardened WebView shell over the live production site — SSR/ISR and every API route
-keep working unchanged — plus genuine native features: branded splash & status bar, hardware
-back-button navigation, native share sheet in the reader, deep links (`https://…vercel.app/*` and
-`sifria://…`), and an on-brand offline fallback with network-status detection.
+keep working unchanged — plus genuine native features: branded splash & status bar, a native Android
+chrome *inside* the WebView (top app bar, navigation drawer, bottom navigation, safe-area handling,
+hardware back that respects open overlays), distraction-free reading mode with themes and A−/A+,
+native share sheet in the reader, deep links (`https://…vercel.app/*` and `sifria://…`), and an
+on-brand offline fallback with network-status detection. Reader text goes through a parser-based
+sanitizer pipeline (no raw HTML leaks; per-block RTL/LTR detection).
 
 ```bash
 npx npm@10 ci
@@ -113,7 +116,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 CI runs lint, typecheck, tests, a dependency audit, and a build on every push. A weekly Vercel
 Cron job does a fast metadata-only catalog refresh; E2E and Lighthouse run manually — both need a
-full production build.
+full production build. A separate Visual Check workflow
+([`.github/workflows/visual-check.yml`](.github/workflows/visual-check.yml)) captures the site and a
+Chromium simulation of the Android shell on every push to the Android repair branch.
 
 ## Architecture
 

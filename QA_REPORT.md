@@ -12,7 +12,7 @@
 | `npx npm@10 ci` (Node 22.22.3, npm 10.9.8) | ✅ | 449 packages, 53s |
 | `npm run lint` (eslint .) | ✅ clean | no errors/warnings |
 | `npm run typecheck` (`tsc --noEmit`, strict) | ✅ clean | |
-| `npm test` / `vitest run` | ✅ **64/64** across 4 files (schema-resolver 32, library 13, sefaria 7, hebrew-numeral 12) | duration 0.95s |
+| `npm test` / `vitest run` | ✅ **101/101** across 5 files (schema-resolver 32, library 13, sefaria 7, hebrew-numeral 12, **content 37**) | |
 | `npm audit --omit=dev` | ✅ **0 vulnerabilities** (was 3 high + critical before fix) | see SECURITY_REPORT.md |
 | `npm run build` (Next 16.4.6) | ⚠️ **Partial** — compile ✅ (1.9s, Turbopack), TypeScript ✅ (4.8s), static export ❌ at `/read/Genesis/1`: `SefariaUpstreamError … fetch failed` — **this sandbox cannot reach sefaria.org** (network allowlist: GitHub/npm/PyPI only) | see §4 |
 | OG-image font fetch | ✅ eliminated (disk fonts) | build log |
@@ -28,6 +28,7 @@
 | `web-build.yml` (new) | PR | ✅ **success** | run `46333997637` — production build incl. 408 prerenders, 9m14s |
 | `android-build.yml` (new) | PR | ✅ **success** | run `46333618773` — `app-debug.apk`, release APK (**unsigned**), `app-release.aab`; artifacts → run's `sifria-android-artifacts` (30-day retention) |
 | `android-release.yml` (new) | tags `v*` / manual dispatch | ⏳ dormant | builds **signed** artifacts; fails fast if `RELEASE_KEYSTORE_*` secrets missing (never debug-signed); `production` environment gates the GitHub Release job |
+| `visual-check.yml` (repair) | push to repair branch | ✅ **success** | run `46353144649` — live-Sefaria build, Chromium capture + DOM assertions, Playwright e2e, PNGs attached to `test-latest` (see ANDROID_READING_REPAIR_REPORT.md §5) |
 
 ### 2.1 Failure archaeology (all real, all fixed — newest last)
 
@@ -102,6 +103,17 @@ report records the partial result and routes verification to CI with full networ
 | 85aed61 | ❌ honest failure → retry-then-fail /read/Psalms/70 | ❌ Build | ✅ **success** (vector fix) — debug + release APK + AAB |
 | 672b6a4 | ❌ honest failure → OG-image WOFF2 | ❌ Build | (in progress → green) |
 | cb88f71 | ✅ **success** (9m14s) | ✅ **success** | ✅ **success** |
+| 4468ca0 | ❌ Sefaria upstream TimeoutError (Psalms_110/80, Genesis_2) — transient | ❌ same cause | ✅ |
+| ca3028a | ✅ | ✅ | ✅ |
+| 04c99ed | ✅ | ✅ | ✅ |
+| 4703e31 | ✅ | ✅ | ✅ |
+| 8a8ac4a | ✅ | ✅ | ✅ |
+| 527efa3 | ✅ | ✅ | ✅ |
+| 2ad9a6f | ✅ **success** | ✅ **success** | ✅ **success** |
+
+> Repair-era Visual Check history (capture assertions, the `/search` 500 root cause, the
+> read-only `GITHUB_TOKEN` on the release-attach step) is documented with run IDs in
+> `ANDROID_READING_REPAIR_REPORT.md` §5.2/§5.3 — final run `46353144649` is all-green.
 
 ### Artifact verification (honest scope)
 

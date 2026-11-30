@@ -68,6 +68,9 @@ WebView's very first paint — no foreign "web page not available" screen.
 | Deep links | Intent filters for `https://israeli-inspired-3d-book-website.vercel.app/*` and custom scheme `sifria://…`; `appUrlOpen` → internal router, **allowlisted** (same-origin host or `sifria://` only) |
 | Network detection | `@capacitor/network` → slim Vietnamese offline banner (`aria-live="polite"`), auto-clears on reconnect; initial state seeded via `getStatus()` |
 | Share | Reader toolbar "📤 Chia sẻ" → `@capacitor/share` native sheet; web fallback: Web Share API → clipboard (`src/lib/share.ts`) |
+| Native Android chrome | `src/components/android/NativeShell.tsx` — fixed 56dp top app bar (hamburger + wordmark + search), left drawer (site destinations, Escape/scrim close, focus mgmt), fixed 64dp bottom nav (`aria-current`), safe-area insets, website header/footer hidden via `html.native-android`; renders **null** on web |
+| Hardware back in overlays | `NativeBridge` dispatches cancelable `sifria:back-button`; open overlays claim it (drawer; reader distraction-free mode); otherwise history → `/` → `exitApp()` |
+| Reader Android-first | Progress bar, distraction-free full-screen mode (claims back/Escape), reading themes (parchment/sepia/night, persisted), A−/A+, HE/EN/HE+EN, prev/next chapters, `#v<n>` deep links, per-block `dir`/`lang` (RTL Hebrew), `content-visibility: auto` |
 | Keyboard | `android:windowSoftInputMode="adjustResize"`, IME doesn't cover the commentary drawer input |
 | Splash/status/back/deep-link/offline | All wired in `src/components/NativeBridge.tsx` — inert on the plain web |
 
@@ -129,3 +132,6 @@ set `android:autoVerify="true"`; procedure in `BUILD_INSTRUCTIONS.md` §App Link
 2. In-app WebView inherits Vercel cold-start latency on uncached ISR pages (same as mobile Chrome today).
 3. Push notifications / offline text caching are future work, not shimmed.
 4. Play "App Links" auto-open requires the fingerprint step above — until then the system may show an app chooser for https links.
+5. `/library`, `/search`, `/book/*` render their web layouts inside the native chrome (navigation-grade native affordances only — no native-list reimplementation).
+6. Native chrome is exercised in CI via a **Chromium Capacitor-simulation** (`visual-check.yml` injects `window.Capacitor`), not on-device; pixel-fidelity and WebView quirks are unverified until the owner runs the §5 checklist on hardware.
+7. Raw-HTML/bidi fixes live in the web app the shell loads (§ "Remote WebView" above) — they reach the APK only via a production deploy, not via APK rebuilds.
