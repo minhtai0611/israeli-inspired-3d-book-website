@@ -103,6 +103,7 @@ jobs:
 
       - name: Capture screenshots + assertions
         run: |
+          echo "::notice::Screenshot mode: $(cat screenshot-mode.txt)"
           mkdir -p screenshots && cp screenshot-mode.txt screenshots/SCREENSHOTS-MODE.txt
           node scripts/capture-screenshots.mjs http://127.0.0.1:3000 screenshots
 
@@ -128,4 +129,11 @@ jobs:
         run: |
           pkill -f "next start" || true
           sleep 2
-          npm run test:e2e
+          set +e
+          npm run test:e2e > /tmp/e2e.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ]; then
+            tail -n 80 /tmp/e2e.log | while IFS= read -r line; do echo "::error::e2e ${line:0:900}"; done
+            exit $RC
+          fi
+          tail -n 15 /tmp/e2e.log

@@ -38,7 +38,10 @@ const PAGES = [
 let failures = 0;
 const ok = (name, cond) => {
   console.log(`${cond ? "  ✓" : "  ✗"} ${name}`);
-  if (!cond) failures += 1;
+  if (!cond) {
+    console.error(`::error::${name}`);
+    failures += 1;
+  }
 };
 
 const browser = await chromium.launch();
@@ -51,7 +54,17 @@ async function shoot(pathname, name, viewport, initScript) {
   });
   if (initScript) await context.addInitScript(initScript);
   const page = await context.newPage();
-  const response = await page.goto(base + pathname, { waitUntil: "networkidle", timeout: 90000 });
+  // The cantillation-audio API calls Sefaria's multi-MB related_api — far too
+  // heavy (and needlessly flaky) for screenshots; the player is out of scope.
+  await page.route("**/api/audio-cantillation**", (r) => r.abort());
+  await page.route("**/api/progress/sync**", (r) => r.abort());
+  const response = await page.goto(base + pathname, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page
+    .waitForSelector(pathname.startsWith("/read") ? ".verse-he, .verse-en" : "#main-content", {
+      timeout: 60000,
+    })
+    .catch(() => console.error(`::error::${name}-${viewport.label}: content selector never appeared`));
+  await page.waitForTimeout(1200); // fonts, hero orb, first paint settle
   await page.screenshot({
     path: path.join(outDir, `${name}-${viewport.label}.png`),
     fullPage: Boolean(readerFullPage(name)),
