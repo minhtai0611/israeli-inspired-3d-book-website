@@ -4,6 +4,7 @@ import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { NativeBridge } from "@/components/NativeBridge";
+import { NativeShell } from "@/components/android/NativeShell";
 import { SITE_URL } from "@/lib/site";
 
 export const viewport: Viewport = {
@@ -11,6 +12,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   themeColor: "#0b1220",
   colorScheme: "dark",
+  // Required for env(safe-area-inset-*) to be non-zero inside the Android WebView
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -123,6 +126,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <SiteFooter />
+        <NativeShell />
         <NativeBridge />
       </body>
     </html>

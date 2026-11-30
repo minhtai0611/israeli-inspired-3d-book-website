@@ -12,7 +12,7 @@ const NAV = [
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-[#d4af37]/15 bg-[#06080f]/70 backdrop-blur-xl">
+    <header className="site-chrome sticky top-0 z-50 border-b border-[#d4af37]/15 bg-[#06080f]/70 backdrop-blur-xl">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-10">
         <Logo />
         <nav className="hidden items-center gap-1 lg:flex">

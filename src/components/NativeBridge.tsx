@@ -97,6 +97,11 @@ export function NativeBridge() {
     if (appPlugin?.addListener) {
       appPlugin
         .addListener("backButton" as never, (() => {
+          // Let any overlay (e.g. the Android drawer in NativeShell) claim the
+          // back press first. Synchronous dispatch → defaultPrevented is reliable.
+          const claimed = new CustomEvent("sifria:back-button", { cancelable: true });
+          window.dispatchEvent(claimed);
+          if (claimed.defaultPrevented) return;
           const atRoot = window.location.pathname === "/" || window.location.pathname === "";
           if (!atRoot && window.history.length > 1) {
             window.history.back();
