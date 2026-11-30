@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { cleanText, flatten, getText, SefariaNotFoundError } from "@/lib/sefaria";
+import { flatten, getText, SefariaNotFoundError } from "@/lib/sefaria";
+import { detectDir, htmlToPlainText, normalizeSefariaHtml } from "@/lib/content";
 import { viBook } from "@/lib/vi";
 import { ReaderView } from "@/components/reader/ReaderView";
 import { buildRef, isRefRefinement, segmentFromRef } from "@/lib/schema-resolver";
@@ -94,14 +95,23 @@ export default async function ReaderPage({ params }: Props) {
   // "Đọc từ đầu" lookahead skipping past empty sections) returns a plain
   // string instead of an array; normalize before flattening.
   const asArray = (v: string | string[] | string[][]): string[] | string[][] => (Array.isArray(v) ? v : [v]);
-  const enLines = flatten(asArray(data.text)).map(cleanText);
-  const heLines = flatten(asArray(data.he)).map(cleanText);
-  const max = Math.max(enLines.length, heLines.length);
+  const enRaw = flatten(asArray(data.text));
+  const heRaw = flatten(asArray(data.he));
+  // Every raw Sefaria segment goes through the parser-based pipeline:
+  // entities decoded (loop-until-stable, capped) → allowlist-sanitized HTML.
+  // Hebrew direction falls back to rtl, English to ltr; the detector only
+  // overrides when the content itself clearly says otherwise (mixed lines).
+  const heHtml = heRaw.map(normalizeSefariaHtml);
+  const enHtml = enRaw.map(normalizeSefariaHtml);
+  const max = Math.max(enHtml.length, heHtml.length);
   const verses = Array.from({ length: max }, (_, i) => ({
     n: i + 1,
-    he: heLines[i] ?? "",
-    en: enLines[i] ?? "",
+    heHtml: heHtml[i] ?? "",
+    enHtml: enHtml[i] ?? "",
+    heDir: detectDir(heHtml[i] ?? "", "rtl"),
+    enDir: detectDir(enHtml[i] ?? "", "ltr"),
   }));
+  const enPlain = enHtml.map(htmlToPlainText);
 
   const vi = viBook(title);
   const label = vi?.name ?? title;
@@ -140,7 +150,7 @@ export default async function ReaderPage({ params }: Props) {
     name: `${label} · ${unitLabel} ${chapter}`,
     position: chapterIsNumeric ? Number(chapter) : undefined,
     inLanguage: ["he", "en"],
-    text: enLines.slice(0, 4).join(" "),
+    text: enPlain.slice(0, 4).join(" "),
   };
 
   const breadcrumbJsonLd = {

@@ -605,3 +605,272 @@ body::after {
 /* Utilities */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ============================================================
+   ANDROID NATIVE SHELL (html.native-android) + reader upgrades
+   ============================================================ */
+
+/* Website chrome out, native chrome in — only inside the Capacitor app. */
+html.native-android .site-chrome { display: none !important; }
+html.native-android {
+  /* kill the grey/blue tap flash on Android WebView */
+  -webkit-tap-highlight-color: transparent;
+}
+html.native-android body {
+  /* top app bar (56px) + bottom nav (64px) + safe areas */
+  padding-top: calc(56px + env(safe-area-inset-top));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+html.native-android main {
+  padding-top: 0; /* header no longer sticky-in-flow; body carries the offset */
+}
+html.native-android .btn-outline,
+html.native-android .btn-gold {
+  min-height: 44px; /* Material touch target */
+}
+
+/* ---- Native top app bar ---- */
+.native-topbar {
+  position: fixed;
+  z-index: 45;
+  top: 0; left: 0; right: 0;
+  height: calc(56px + env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  background: rgba(6, 8, 15, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+}
+.native-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 9999px;
+  color: var(--parchment, #f4ead2);
+  transition: background .2s;
+}
+.native-icon-button:hover,
+.native-icon-button:focus-visible {
+  background: rgba(212, 175, 55, 0.12);
+  outline: none;
+}
+.native-wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  line-height: 1;
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+.native-wordmark-sub {
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(212, 175, 55, 0.7);
+  margin-top: 2px;
+}
+
+/* ---- Navigation drawer ---- */
+.native-drawer-root { position: fixed; inset: 0; z-index: 48; }
+.native-scrim {
+  position: absolute; inset: 0;
+  background: rgba(2, 4, 10, 0.62);
+  border: 0;
+  cursor: pointer;
+  animation: scrimIn .25s ease-out both;
+}
+@keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+.native-drawer {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: min(320px, 86vw);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(165deg, #101728 0%, #06080f 100%);
+  border-right: 1px solid rgba(212, 175, 55, 0.25);
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.6);
+  overflow-y: auto;
+}
+.panel-in { animation: drawerIn .28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes drawerIn {
+  from { transform: translateX(-104%); }
+  to   { transform: translateX(0); }
+}
+.native-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 12px 4px 20px;
+}
+.native-drawer-tagline {
+  padding: 0 20px 14px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(244, 234, 210, 0.55);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.15);
+  margin-bottom: 8px;
+}
+.native-drawer-nav { display: flex; flex-direction: column; padding: 4px 10px; gap: 2px; }
+.native-drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 12px;
+  min-height: 48px;
+  border-radius: 12px;
+  color: var(--parchment, #f4ead2);
+  text-decoration: none;
+  font-size: 15px;
+  transition: background .2s;
+}
+.native-drawer-item:hover,
+.native-drawer-item:focus-visible {
+  background: rgba(212, 175, 55, 0.12);
+  outline: none;
+}
+.native-drawer-external { width: 20px; text-align: center; color: #d4af37; }
+.native-drawer-foot {
+  margin-top: auto;
+  padding: 14px 20px;
+  font-size: 10px;
+  color: rgba(244, 234, 210, 0.4);
+  border-top: 1px solid rgba(212, 175, 55, 0.15);
+}
+
+/* ---- Bottom navigation ---- */
+.native-bottomnav {
+  position: fixed;
+  z-index: 45;
+  bottom: 0; left: 0; right: 0;
+  height: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: rgba(6, 8, 15, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid rgba(212, 175, 55, 0.18);
+}
+.native-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  color: rgba(244, 234, 210, 0.62);
+  text-decoration: none;
+  transition: color .2s, background .2s;
+  padding: 6px 4px 8px;
+}
+.native-tab:hover { background: rgba(212, 175, 55, 0.06); }
+.native-tab:focus-visible { outline: 2px solid #d4af37; outline-offset: -2px; border-radius: 8px; }
+.native-tab-active { color: #d4af37; }
+.native-tab-label { font-size: 10px; letter-spacing: 0.04em; }
+
+/* ============================================================
+   READER — progress, focus mode, themes, bidi
+   ============================================================ */
+
+.reader-progress {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  z-index: 51; /* above sticky site header (z-50), below drawers/overlays */
+  background: transparent;
+  pointer-events: none;
+}
+.reader-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a37d1a, #d4af37, #f7e39a);
+  transform-origin: 0 50%;
+  transition: transform .12s linear;
+}
+
+/* Verse paragraphs establish their own bidi level from content. */
+.verse-he,
+.verse-en {
+  text-align: start;
+  overflow-wrap: break-word;
+}
+.verse-he { line-height: 1.9; }
+.verse-en { line-height: 1.7; }
+
+/* Inline emphasis inside sanitized content inherits theme colors. */
+.verse-he a, .verse-en a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.verse-he blockquote, .verse-en blockquote {
+  border-inline-start: 3px solid rgba(163, 125, 26, 0.5);
+  padding-inline-start: 0.75em;
+  margin: 0.4em 0;
+  font-style: italic;
+}
+
+/* Long chapters: skip offscreen verse layout/paint work. */
+.verse {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 140px;
+}
+
+/* ---- Reading themes (parchment stays the default brand look) ---- */
+.reading-sepia.parchment {
+  background: radial-gradient(ellipse at top, #f7ead1 0%, #efe0bd 45%, #e2cd9c 100%);
+}
+.reading-night.parchment {
+  background: radial-gradient(ellipse at top, #241c12 0%, #1a140c 55%, #100c07 100%);
+  color: #e8dcc0;
+  box-shadow: inset 0 0 80px rgba(0,0,0,0.55), 0 30px 80px -20px rgba(0,0,0,0.8);
+}
+.reading-night.parchment .verse-he { color: #f0e4c4; }
+.reading-night.parchment .verse-en { color: #cdbd93; }
+.reading-night.parchment .verse-num,
+.reading-night.parchment .verse-num .font-hebrew { color: #d4af37; }
+.reading-night.parchment .verse-num button { color: #d4af37; }
+.reading-night.parchment .verse-num button:last-child { color: #b9a86d; }
+.reading-night.parchment .verse { border-bottom-color: rgba(212, 175, 55, 0.22); }
+
+/* ---- Distraction-free focus mode ---- */
+.reader-focus {
+  position: fixed;
+  inset: 0;
+  z-index: 54; /* below commentary drawer (z-55/60), above everything else */
+  overflow-y: auto;
+  border-radius: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 0 calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+.reader-focus-bar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 16px 10px;
+  background: inherit;
+  z-index: 1;
+}
+.reader-focus-body {
+  width: 100%;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.reader-focus .verse-he { font-size: 1.4em; }
+
+/* Native app bar sits at viewport top — keep the reading progress bar below it. */
+html.native-android .reader-progress {
+  top: calc(56px + env(safe-area-inset-top));
+}

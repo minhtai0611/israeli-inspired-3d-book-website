@@ -1,6 +1,7 @@
 // Real open-source book source: Sefaria API (https://developers.sefaria.org)
 // All book text (Hebrew + English) comes from this API — nothing fabricated.
 import { eq } from "drizzle-orm";
+import { normalizeSefariaText } from "@/lib/content";
 
 const SEFARIA_BASE = "https://www.sefaria.org/api";
 // Sefaria upstream timeout. 8s in production (fail fast, ISR revalidates on
@@ -379,17 +380,14 @@ export async function getVerseLinks(ref: string): Promise<VerseLink[]> {
   return resolved.filter((l): l is VerseLink => l !== null);
 }
 
-/** Strip HTML tags & footnote markers from Sefaria text. */
+/**
+ * Plain-text projection of a Sefaria content string. Historically regexes;
+ * now a thin wrapper over the parser-based pipeline in @/lib/content (see
+ * there for why regex stripping leaked raw tags). Footnotes are dropped and
+ * entities are decoded — safe for snippets and JSON-LD, never render this as HTML.
+ */
 export function cleanText(html: string): string {
-  return html
-    .replace(/<sup[^>]*>.*?<\/sup>/gi, "")
-    .replace(/<i[^>]*class="footnote"[^>]*>.*?<\/i>/gi, "")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&thinsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/\s+/g, " ")
-    .trim();
+  return normalizeSefariaText(html);
 }
 
 /**
