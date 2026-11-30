@@ -15,6 +15,13 @@ concurrency:
   group: visual-check-${{ github.ref }}
   cancel-in-progress: true
 
+# Placeholder — nothing here ever connects (mirrors web-build.yml/ci.yml);
+# src/app/api/health and src/lib/library-db.ts statically import @/db, which
+# throws at import time without a syntactically valid DATABASE_URL.
+env:
+  DATABASE_URL: postgresql://user:pass@localhost:5432/db
+  NEXT_PUBLIC_SITE_URL: https://israeli-inspired-3d-book-website.vercel.app
+
 jobs:
   visual:
     runs-on: ubuntu-latest
@@ -70,11 +77,6 @@ jobs:
           grep -n -iE "error|failed|timeout|exceed|ECONNRESET|429|fetch failed" build.log | tail -n 40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
           exit $RC
         env:
-          # Placeholder — build never connects (mirrors web-build.yml/ci.yml);
-          # src/app/api/health statically imports @/db, which throws at import
-          # time without a syntactically valid DATABASE_URL.
-          DATABASE_URL: postgresql://user:pass@localhost:5432/db
-          NEXT_PUBLIC_SITE_URL: https://israeli-inspired-3d-book-website.vercel.app
           SEFARIA_FETCH_TIMEOUT_MS: "20000"
 
       - name: Upload build log on failure
