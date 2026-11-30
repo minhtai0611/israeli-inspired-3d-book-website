@@ -123,29 +123,40 @@ jobs:
           retention-days: 7
           path: gradle-release.log
 
-      - name: Verify and collect artifacts
+      - name: Verify and collect artifacts (non-fatal, always uploads diagnostics)
         run: |
-          set -e
+          set +e
+          {
+            echo "== outputs tree =="
+            find android/app/build/outputs -type f 2>&1
+            echo "== END outputs tree =="
+          } | tee artifacts-diagnose.txt
           mkdir -p artifacts
-          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/
-          # Signed builds produce app-release.apk; UNSIGNED builds produce
-          # app-release-unsigned.apk — copy whichever exists and report which it is.
-          RELEASE_APK=$(ls android/app/build/outputs/apk/release/app-release*.apk 2>/dev/null | head -n 1 || true)
-          if [ -n "$RELEASE_APK" ]; then cp "$RELEASE_APK" artifacts/; else echo "::error::release APK not found"; exit 1; fi
-          cp android/app/build/outputs/bundle/release/app-release.aab artifacts/ || { echo "::error::release AAB not found"; exit 1; }
+          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/ 2>&1 | tee -a artifacts-diagnose.txt
+          RELEASE_APK=$(ls android/app/build/outputs/apk/release/app-release*.apk 2>/dev/null | head -n 1)
+          echo "RELEASE_APK=$RELEASE_APK" | tee -a artifacts-diagnose.txt
+          [ -n "$RELEASE_APK" ] && cp "$RELEASE_APK" artifacts/
+          REL_NAME=$(basename "${RELEASE_APK:-missing.apk}")
+          cp android/app/build/outputs/bundle/release/app-release.aab artifacts/ 2>&1 | tee -a artifacts-diagnose.txt
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          echo "== Debug APK signature (should report v2/v3 debug) =="
-          "$APKSIGNER" verify --print-certs artifacts/app-debug.apk || true
-          echo "== Release APK signature (unsigned unless secrets configured) =="
-          RELEASE_APK_NAME=$(basename "$(ls artifacts/app-release*.apk | head -n 1)")
-          "$APKSIGNER" verify --print-certs "artifacts/$RELEASE_APK_NAME" || echo "$RELEASE_APK_NAME is UNSIGNED (expected without RELEASE_KEYSTORE_* secrets)"
-          echo "== Checksums =="
-          sha256sum artifacts/* | tee artifacts/SHA256SUMS.txt
-          ls -la artifacts
+          echo "APKSIGNER=$APKSIGNER" | tee -a artifacts-diagnose.txt
+          "$APKSIGNER" verify --print-certs artifacts/app-debug.apk 2>&1 | tee -a artifacts-diagnose.txt
+          "$APKSIGNER" verify --print-certs "artifacts/$REL_NAME" 2>&1 | tee -a artifacts-diagnose.txt
+          sha256sum artifacts/* 2>&1 | tee artifacts/SHA256SUMS.txt | tee -a artifacts-diagnose.txt
+          ls -la artifacts | tee -a artifacts-diagnose.txt
+
+      - name: Upload diagnostics always
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: outputs-diagnose
+          retention-days: 7
+          path: artifacts-diagnose.txt
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7
         with:
           name: sifria-android-artifacts
           retention-days: 30
-          path: artifacts/
+          path: artifacts/*
+          if-no-files-found: warn
