@@ -27,13 +27,37 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+      - name: Install dependencies (npm 10)
+        run: npx npm@10 ci
 
+      # The dev sandbox cannot reach GitHub's log hosts, so emit key failure
+      # lines as annotations (readable via the checks API), same as web-build.yml.
       - name: Build (live Sefaria data, same as web-build.yml)
-        run: npm run build
+        run: |
+          set +e
+          npm run build > build.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ]; then
+            tail -n 3 build.log | while IFS= read -r line; do echo "::error::tail3 ${line:0:900}"; done
+            grep -n -iE "error|failed|timeout|exceed|ECONNRESET|429|fetch failed" build.log | tail -n 40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            exit $RC
+          fi
+          tail -n 15 build.log
         env:
+          # Placeholder — build never connects (mirrors web-build.yml/ci.yml);
+          # src/app/api/health statically imports @/db, which throws at import
+          # time without a syntactically valid DATABASE_URL.
+          DATABASE_URL: postgresql://user:pass@localhost:5432/db
+          NEXT_PUBLIC_SITE_URL: https://israeli-inspired-3d-book-website.vercel.app
           SEFARIA_FETCH_TIMEOUT_MS: "20000"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-check-build-log
+          retention-days: 7
+          path: build.log
 
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium

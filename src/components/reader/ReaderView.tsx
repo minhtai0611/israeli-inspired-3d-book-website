@@ -130,6 +130,26 @@ export function ReaderView({
     };
   }, []);
 
+  // While distraction-free mode is open, it claims the hardware back button
+  // (same cancelable event NativeBridge dispatches for the drawer) and Escape —
+  // back closes the overlay instead of leaving the chapter.
+  useEffect(() => {
+    if (!focusMode) return;
+    const claim = (e: Event) => {
+      e.preventDefault();
+      setFocusMode(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFocusMode(false);
+    };
+    window.addEventListener("sifria:back-button", claim);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("sifria:back-button", claim);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [focusMode]);
+
   function update(partial: Partial<ReaderPrefs>) {
     setReaderPrefs({ ...prefs, ...partial });
   }
