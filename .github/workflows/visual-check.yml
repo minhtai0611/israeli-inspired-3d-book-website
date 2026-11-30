@@ -1,0 +1,64 @@
+name: Visual Check
+
+# Live screenshot + render-assertion pass for the web build and the
+# Capacitor native shell (Chromium simulation of the Android WebView).
+# Separate from ci.yml / web-build.yml / android-build.yml — this one produces
+# the comparison screenshots referenced by ANDROID_READING_REPAIR_REPORT.md.
+# Runs on this branch only; publishes nothing by itself (the release upload is
+# a separate, explicit step performed by the android-build.yml gated job).
+
+on:
+  push:
+    branches: [arena/d9f2906e-israeli-inspired-3d-book-websi]
+
+concurrency:
+  group: visual-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Build (live Sefaria data, same as web-build.yml)
+        run: npm run build
+        env:
+          SEFARIA_FETCH_TIMEOUT_MS: "20000"
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Start the production server
+        run: |
+          nohup npm start -- --port 3000 >/tmp/next-start.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -m 2 http://127.0.0.1:3000/ >/dev/null 2>&1; then echo "server up"; exit 0; fi
+            sleep 2
+          done
+          echo "server failed to start"; cat /tmp/next-start.log; exit 1
+
+      - name: Capture screenshots + assertions
+        run: node scripts/capture-screenshots.mjs http://127.0.0.1:3000 screenshots
+
+      - name: Upload screenshots as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sifria-visual-check
+          path: screenshots/
+          retention-days: 30
+
+      - name: Attach screenshots to the public test pre-release
+        if: success()
+        run: gh release upload test-latest screenshots/*.png --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

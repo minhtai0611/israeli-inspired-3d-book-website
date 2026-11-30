@@ -63,3 +63,6 @@ Thumbs.db
 *.jks
 android/keystore.properties
 /artifacts/
+
+# Visual-check screenshot output (generated in CI)
+/screenshots/
