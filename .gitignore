@@ -57,3 +57,9 @@ Thumbs.db
 
 # Local-only Claude Code config/skills
 /.claude/
+
+# Android signing & build outputs
+*.keystore
+*.jks
+android/keystore.properties
+/artifacts/

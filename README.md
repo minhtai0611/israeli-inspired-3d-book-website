@@ -30,6 +30,24 @@ served as-is from Sefaria.
 - Dynamic OG images, sitemaps, and structured data for search and social sharing
 - Security headers (CSP, HSTS, X-Frame-Options) on every response
 
+## Android app
+
+The site ships as a native Android app, **Sifria** (`com.sifria.app`), built with **Capacitor 8**.
+It is a thin, hardened WebView shell over the live production site — SSR/ISR and every API route
+keep working unchanged — plus genuine native features: branded splash & status bar, hardware
+back-button navigation, native share sheet in the reader, deep links (`https://…vercel.app/*` and
+`sifria://…`), and an on-brand offline fallback with network-status detection.
+
+```bash
+npx npm@10 ci
+npx cap sync android
+cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+See [`ANDROID_ARCHITECTURE.md`](ANDROID_ARCHITECTURE.md), [`BUILD_INSTRUCTIONS.md`](BUILD_INSTRUCTIONS.md),
+[`GOOGLE_PLAY_CHECKLIST.md`](GOOGLE_PLAY_CHECKLIST.md) and [`QA_REPORT.md`](QA_REPORT.md).
+The website itself is untouched — Capacitor never writes `src/`.
+
 ## Tech stack
 
 | Layer | Choice |

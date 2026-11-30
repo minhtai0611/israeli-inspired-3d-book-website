@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#06080f" />
+    <meta name="color-scheme" content="dark" />
+    <title>Sifria · Ánh Sáng Cổ Thư</title>
+    <style>
+      :root { --ink:#06080f; --gold:#d4af37; --parchment:#f4ead2; }
+      * { margin:0; box-sizing:border-box; }
+      body {
+        min-height:100dvh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+        gap:1.25rem; text-align:center; padding:2rem 1.5rem calc(2rem + env(safe-area-inset-bottom));
+        background:
+          radial-gradient(1000px 700px at 20% -10%, rgba(212,175,55,.18), transparent 60%),
+          radial-gradient(800px 600px at 110% 110%, rgba(27,58,107,.4), transparent 55%),
+          var(--ink);
+        color:var(--parchment); font-family:Georgia,'Times New Roman',serif;
+      }
+      img { width:120px; height:120px; }
+      .he { font-size:1.35rem; color:var(--gold); letter-spacing:.05em; }
+      h1 { font-size:1.75rem; font-weight:700; }
+      p { color:rgba(244,234,210,.72); max-width:34rem; line-height:1.6; }
+      a.button {
+        display:inline-block; margin-top:.5rem; padding:.8rem 1.8rem; border-radius:999px;
+        background:linear-gradient(135deg,#f2d47a,#d4af37 55%,#a37d1a); color:#14100a;
+        font-weight:700; text-decoration:none; font-family:ui-sans-serif,system-ui,sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <img src="menora.svg" alt="Menorah — biểu tượng của Sifria" width="120" height="120" />
+    <p class="he" lang="he" dir="rtl">סִפְרִיָּה</p>
+    <h1>Sifria · Ánh Sáng Cổ Thư</h1>
+    <p>Thư viện song ngữ Hebrew–Anh của Israel, giao diện tiếng Việt. Đang ngoại tuyến — cần kết nối Internet để tải toàn văn Torah, Talmud, Kabbalah và Thi thiên trực tiếp từ Sefaria Open API.</p>
+    <a class="button" href="https://israeli-inspired-3d-book-website.vercel.app/">Thử tải lại</a>
+    <p style="font-size:.75rem; opacity:.6">Sifria — “Or chadash al Tsion ta’ir”</p>
+  </body>
+</html>

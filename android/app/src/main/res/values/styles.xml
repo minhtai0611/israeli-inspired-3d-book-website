@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- App Compat base theme — dark chrome to match the site. -->
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/sifria_gold</item>
+        <item name="colorPrimaryDark">@color/sifria_ink</item>
+        <item name="colorAccent">@color/sifria_gold</item>
+        <item name="android:statusBarColor">@color/sifria_ink</item>
+        <item name="android:navigationBarColor">@color/sifria_ink</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <!-- androidx.core:core-splashscreen — branded launch screen while the
+         WebView boots. NativeBridge hides it as soon as React is interactive. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/sifria_ink</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_icon</item>
+        <item name="windowSplashScreenAnimationDuration">150</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

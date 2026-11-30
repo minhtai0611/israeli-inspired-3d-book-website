@@ -1,31 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Cormorant_Garamond, Frank_Ruhl_Libre, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { NativeBridge } from "@/components/NativeBridge";
 import { SITE_URL } from "@/lib/site";
-
-const cormorant = Cormorant_Garamond({
-  subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-cormorant",
-  display: "swap",
-});
-
-const frank = Frank_Ruhl_Libre({
-  subsets: ["hebrew", "latin"],
-  weight: ["300", "400", "500", "700", "900"],
-  variable: "--font-frank",
-  display: "swap",
-});
-
-const space = Space_Grotesk({
-  subsets: ["latin", "vietnamese"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-space",
-  display: "swap",
-});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -108,11 +87,30 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <html
-      lang="vi"
-      className={`${cormorant.variable} ${frank.variable} ${space.variable}`}
-    >
+    <html lang="vi">
       <body className="relative overflow-x-hidden">
+        {/* Preload the primary reader/body weights (self-hosted — see globals.css). */}
+        <link
+          rel="preload"
+          href="/fonts/space-grotesk-vietnamese-500-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/cormorant-garamond-vietnamese-600-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+        <link
+          rel="preload"
+          href="/fonts/frank-ruhl-libre-hebrew-700-normal.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
@@ -125,6 +123,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
         <SiteFooter />
+        <NativeBridge />
       </body>
     </html>
   );

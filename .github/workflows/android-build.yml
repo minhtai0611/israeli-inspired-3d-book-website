@@ -1,0 +1,124 @@
+name: Android Build
+
+# Builds installable Android artifacts on every relevant change:
+#   - app-debug.apk                         (always)
+#   - app-release.apk / app-release.aab     (built, UNSIGNED if signing secrets
+#                                            are not configured — never debug-signed)
+# Artifacts are uploaded to the run page for manual inspection. Nothing is
+# published anywhere by this workflow.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "android/**"
+      - "offline-shell/**"
+      - "capacitor.config.ts"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android-build.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "android/**"
+      - "offline-shell/**"
+      - "capacitor.config.ts"
+      - "src/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/android-build.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies (npm 10)
+        run: npx npm@10 ci
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK (platform 36)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform & build tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Capacitor sync (regenerates android assets + plugins)
+        run: npx cap sync android
+
+      - name: Gradle sanity (wrapper validation)
+        run: |
+          chmod +x android/gradlew
+          cd android && ./gradlew --version
+
+      - name: Decode release keystore (if RELEASE_KEYSTORE_BASE64 secret is set)
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "${{ runner.temp }}/release.keystore"
+            echo "Release keystore decoded — release build will be signed."
+          else
+            echo "No RELEASE_KEYSTORE_BASE64 secret — release build will be UNSIGNED (expected)."
+          fi
+
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Build release APK & AAB
+        run: cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+
+      - name: Verify and collect artifacts
+        run: |
+          set -e
+          mkdir -p artifacts
+          cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/
+          cp android/app/build/outputs/apk/release/app-release.apk artifacts/ || true
+          cp android/app/build/outputs/bundle/release/app-release.aab artifacts/ || true
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          echo "== Debug APK signature (should report v2/v3 debug) =="
+          "$APKSIGNER" verify --print-certs artifacts/app-debug.apk || true
+          echo "== Release APK signature (unsigned unless secrets configured) =="
+          "$APKSIGNER" verify --print-certs artifacts/app-release.apk || echo "release apk is UNSIGNED (expected without RELEASE_KEYSTORE_* secrets)"
+          echo "== Checksums =="
+          sha256sum artifacts/* | tee artifacts/SHA256SUMS.txt
+          ls -la artifacts
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: sifria-android-artifacts
+          retention-days: 30
+          path: artifacts/

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sifria brand palette (mirrors src/app/globals.css) -->
+    <color name="sifria_ink">#06080F</color>
+    <color name="sifria_ink_deep">#0B1220</color>
+    <color name="sifria_gold">#D4AF37</color>
+    <color name="sifria_gold_deep">#A37D1A</color>
+    <color name="sifria_tekhelet">#1B3A6B</color>
+    <color name="sifria_parchment">#F4EAD2</color>
+    <color name="colorPrimary">@color/sifria_gold</color>
+    <color name="colorPrimaryDark">@color/sifria_ink</color>
+    <color name="colorAccent">@color/sifria_gold</color>
+</resources>

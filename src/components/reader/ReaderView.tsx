@@ -13,6 +13,7 @@ import {
 import { buildRef } from "@/lib/schema-resolver";
 import { AudioCantillationBar } from "./AudioCantillationBar";
 import { CommentaryDrawer } from "./CommentaryDrawer";
+import { shareCurrentPage } from "@/lib/share";
 
 type Verse = { n: number; he: string; en: string };
 
@@ -53,6 +54,7 @@ export function ReaderView({
     getReaderPrefsServerSnapshot,
   );
   const [copiedVerse, setCopiedVerse] = useState<number | null>(null);
+  const [shareFeedback, setShareFeedback] = useState("");
   const [copyMessage, setCopyMessage] = useState("");
   const [drawerVerse, setDrawerVerse] = useState<number | null>(null);
   const copyTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -87,6 +89,19 @@ export function ReaderView({
   function verseRefFor(n: number): string {
     const segment = /^\d+[ab]?$/i.test(chapter) ? `${chapter}:${n}` : chapter;
     return buildRef(book, segment);
+  }
+
+  async function shareChapter() {
+    const url = `${window.location.origin}${window.location.pathname}`;
+    const outcome = await shareCurrentPage(`Sifria — ${book} ${chapter}`, url);
+    setShareFeedback(
+      outcome === "shared"
+        ? "Đã chia sẻ chương này"
+        : outcome === "copied"
+          ? "Đã sao chép liên kết chương"
+          : "Không thể chia sẻ lúc này.",
+    );
+    window.setTimeout(() => setShareFeedback(""), 2200);
   }
 
   function markCopied(n: number) {
@@ -175,6 +190,20 @@ export function ReaderView({
             </button>
           ))}
         </div>
+
+        <button
+          type="button"
+          className="btn-outline !px-3 !py-1.5"
+          onClick={shareChapter}
+          aria-label="Chia sẻ chương này"
+        >
+          📤 Chia sẻ
+        </button>
+        {shareFeedback && (
+          <span role="status" aria-live="polite" className="text-[11px] text-[#d4af37]">
+            {shareFeedback}
+          </span>
+        )}
       </div>
 
       {/* Keyed so navigating to a new chapter remounts fresh (fresh loading state, no

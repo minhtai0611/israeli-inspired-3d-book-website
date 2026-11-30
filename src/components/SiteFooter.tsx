@@ -44,6 +44,7 @@ export function SiteFooter() {
           </h4>
           <ul className="space-y-2 text-sm text-parchment/75">
             <li><Link className="hover:text-parchment" href="/about">Về chúng tôi</Link></li>
+            <li><Link className="hover:text-parchment" href="/privacy">Quyền riêng tư</Link></li>
             <li>
               <a
                 className="hover:text-parchment"
