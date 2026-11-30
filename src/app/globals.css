@@ -874,3 +874,12 @@ html.native-android .btn-gold {
 html.native-android .reader-progress {
   top: calc(56px + env(safe-area-inset-top));
 }
+
+/* Anchored verse links (#v12) should land below the sticky chrome. */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

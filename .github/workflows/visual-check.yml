@@ -62,3 +62,14 @@ jobs:
         run: gh release upload test-latest screenshots/*.png --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Regression: the repo's own end-to-end suite against this build.
+      # Ordered last so a failure here can't block the screenshot/release steps.
+      # Playwright boots its own `npm start` server (reuseExistingServer is false
+      # in CI), so stop the manual one from the capture step first.
+      - name: E2E regression (Playwright)
+        if: always()
+        run: |
+          pkill -f "next start" || true
+          sleep 2
+          npm run test:e2e
