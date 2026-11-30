@@ -32,17 +32,43 @@ jobs:
 
       # The dev sandbox cannot reach GitHub's log hosts, so emit key failure
       # lines as annotations (readable via the checks API), same as web-build.yml.
-      - name: Build (live Sefaria data, same as web-build.yml)
+      # If (and only if) the live build died on a Sefaria upstream condition,
+      # fall back to the committed stub so the UI can still be verified —
+      # screenshots are then labeled SCREENSHOTS-MODE.txt=stub (synthetic
+      # content). A genuine code failure exits 1 and is reported as such.
+      - name: Build (live Sefaria data; stub fallback only on upstream failure)
         run: |
           set +e
           npm run build > build.log 2>&1
           RC=$?
-          if [ $RC -ne 0 ]; then
-            tail -n 3 build.log | while IFS= read -r line; do echo "::error::tail3 ${line:0:900}"; done
-            grep -n -iE "error|failed|timeout|exceed|ECONNRESET|429|fetch failed" build.log | tail -n 40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+          if [ $RC -eq 0 ]; then
+            echo "live" > screenshot-mode.txt
+            tail -n 15 build.log
+            exit 0
+          fi
+          if grep -qiE "TimeoutError|Sefaria|429|fetch failed|ECONNRESET|enotfound|ETIMEDOUT|prerender-error" build.log; then
+            echo "::warning::Live Sefaria build failed — falling back to stub build for UI verification (synthetic content; live-data verification remains web-build.yml's job)"
+            node scripts/sefaria-stub.mjs 8899 > /tmp/stub.log 2>&1 &
+            STUB_PID=$!
+            sleep 1
+            DATABASE_URL=postgresql://user:pass@localhost:5432/db \
+              SEFARIA_BASE_URL=http://127.0.0.1:8899/api \
+              npm run build > build-stub.log 2>&1
+            RC=$?
+            kill $STUB_PID 2>/dev/null
+            tail -n 5 build-stub.log
+            if [ $RC -eq 0 ]; then
+              echo "stub" > screenshot-mode.txt
+              echo "SEFARIA_BASE_URL=http://127.0.0.1:8899/api" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "::error::Stub fallback build also failed — this IS a code failure"
+            tail -n 3 build-stub.log | while IFS= read -r line; do echo "::error::stub-tail3 ${line:0:900}"; done
             exit $RC
           fi
-          tail -n 15 build.log
+          tail -n 3 build.log | while IFS= read -r line; do echo "::error::tail3 ${line:0:900}"; done
+          grep -n -iE "error|failed|timeout|exceed|ECONNRESET|429|fetch failed" build.log | tail -n 40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+          exit $RC
         env:
           # Placeholder — build never connects (mirrors web-build.yml/ci.yml);
           # src/app/api/health statically imports @/db, which throws at import
@@ -64,15 +90,21 @@ jobs:
 
       - name: Start the production server
         run: |
+          if [ "$(cat screenshot-mode.txt)" = "stub" ]; then
+            nohup node scripts/sefaria-stub.mjs 8899 >/tmp/stub-serve.log 2>&1 &
+            sleep 1
+          fi
           nohup npm start -- --port 3000 >/tmp/next-start.log 2>&1 &
           for i in $(seq 1 60); do
-            if curl -fsS -m 2 http://127.0.0.1:3000/ >/dev/null 2>&1; then echo "server up"; exit 0; fi
+            if curl -fsS -m 2 http://127.0.0.1:3000/ >/dev/null 2>&1; then echo "server up (mode=$(cat screenshot-mode.txt))"; exit 0; fi
             sleep 2
           done
           echo "server failed to start"; cat /tmp/next-start.log; exit 1
 
       - name: Capture screenshots + assertions
-        run: node scripts/capture-screenshots.mjs http://127.0.0.1:3000 screenshots
+        run: |
+          mkdir -p screenshots && cp screenshot-mode.txt screenshots/SCREENSHOTS-MODE.txt
+          node scripts/capture-screenshots.mjs http://127.0.0.1:3000 screenshots
 
       - name: Upload screenshots as workflow artifact
         uses: actions/upload-artifact@v4
