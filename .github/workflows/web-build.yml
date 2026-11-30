@@ -43,8 +43,20 @@ jobs:
       - name: Security audit (production deps, block HIGH+)
         run: npm audit --omit=dev --audit-level=high
 
+      # The dev sandbox driving this repo cannot reach GitHub's log hosts, so
+      # emit the key failure lines as annotations (readable via the checks API)
+      # while still failing the step honestly when the build fails.
       - name: Production build
-        run: npm run build 2>&1 | tee build.log
+        run: |
+          set +e
+          npm run build > build.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ]; then
+            tail -n 3 build.log | while IFS= read -r line; do echo "::error::tail3 ${line:0:900}"; done
+            grep -n -iE "error|failed|timeout|exceed|ECONNRESET|429|fetch failed" build.log | tail -n 40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            exit $RC
+          fi
+          tail -n 15 build.log
         env:
           # The build executes generateStaticParams/ISR prerenders, which need a
           # syntactically valid DATABASE_URL; it never connects to it at build
