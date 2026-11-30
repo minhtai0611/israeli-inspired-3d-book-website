@@ -9,7 +9,9 @@ name: Android Build
 
 on:
   push:
-    branches: [master]
+    # master keeps the normal behavior; the test branch is added so its pushes
+    # also build (and, with the "[publish-test-apk]" marker, publish the test APK).
+    branches: [master, "arena/d9f2906e-israeli-inspired-3d-book-websi"]
     paths:
       - "android/**"
       - "offline-shell/**"
