@@ -60,8 +60,10 @@ async function shoot(pathname, name, viewport, initScript) {
   await page.route("**/api/progress/sync**", (r) => r.abort());
   const response = await page.goto(base + pathname, { waitUntil: "domcontentloaded", timeout: 90000 });
   await page
-    .waitForSelector(pathname.startsWith("/read") ? ".verse-he, .verse-en" : "#main-content", {
-      timeout: 60000,
+    .waitForSelector(pathname.startsWith("/read") ? ".verse-he, .verse-en" : "main", {
+      // searchVerses retries Sefaria's search-wrapper 5x (~60s) before the
+      // page can render during an upstream outage — allow for it.
+      timeout: pathname.startsWith("/search") ? 90000 : 60000,
     })
     .catch(() => console.error(`::error::${name}-${viewport.label}: content selector never appeared`));
   await page.waitForTimeout(1200); // fonts, hero orb, first paint settle
@@ -133,7 +135,8 @@ for (const { path: pathname, name } of PAGES) {
     });
     ok(`${name}/capacitor: website header/footer hidden`, !siteChromeVisible);
     if (name.startsWith("read-")) {
-      const focusBtn = page.getByRole("button", { name: /Tập trung/ });
+      // aria-label is "Đọc tập trung, ẩn toàn bộ giao diện" — match case-insensitively.
+      const focusBtn = page.getByRole("button", { name: /tập trung/i });
       ok(`${name}/capacitor: distraction-free toggle present`, (await focusBtn.count()) === 1);
     }
     await page.close();

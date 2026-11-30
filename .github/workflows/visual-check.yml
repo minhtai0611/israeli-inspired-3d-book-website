@@ -107,7 +107,10 @@ jobs:
           mkdir -p screenshots && cp screenshot-mode.txt screenshots/SCREENSHOTS-MODE.txt
           node scripts/capture-screenshots.mjs http://127.0.0.1:3000 screenshots
 
+      # always() so failed captures are still debuggable from the artifact;
+      # the release attach below stays success-gated.
       - name: Upload screenshots as workflow artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: sifria-visual-check
@@ -128,7 +131,8 @@ jobs:
         if: always()
         run: |
           pkill -f "next start" || true
-          sleep 2
+          pkill -f "next-server" || true
+          sleep 3
           set +e
           npm run test:e2e > /tmp/e2e.log 2>&1
           RC=$?
