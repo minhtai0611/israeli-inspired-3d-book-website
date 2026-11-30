@@ -3,7 +3,9 @@
 import { eq } from "drizzle-orm";
 import { normalizeSefariaText } from "@/lib/content";
 
-const SEFARIA_BASE = "https://www.sefaria.org/api";
+// Base URL override exists for local builds/tests against a stub (e.g. in the
+// dev sandbox where sefaria.org is unreachable). Production never sets this.
+const SEFARIA_BASE = process.env.SEFARIA_BASE_URL ?? "https://www.sefaria.org/api";
 // Sefaria upstream timeout. 8s in production (fail fast, ISR revalidates on
 // demand), but CI builds may set SEFARIA_FETCH_TIMEOUT_MS=20000 — prerendering
 // 400+ pages fires a burst of requests that Sefaria answers slowly from CI IPs.
