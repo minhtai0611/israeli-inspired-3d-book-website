@@ -97,7 +97,7 @@ jobs:
           fi
 
       - name: Build debug APK
-        run: cd android && ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../gradle-debug.log
+        run: set -o pipefail && cd android && ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee ../gradle-debug.log
 
       - name: Upload gradle log on failure
         if: failure()
@@ -108,7 +108,7 @@ jobs:
           path: gradle-debug.log
 
       - name: Build release APK & AAB
-        run: cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-release.log
+        run: set -o pipefail && cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-release.log
         env:
           RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
