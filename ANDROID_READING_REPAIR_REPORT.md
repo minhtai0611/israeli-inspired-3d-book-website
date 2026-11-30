@@ -133,6 +133,7 @@ screenshots + assertions ✅** → artifact upload ✅ → **attach to `test-lat
 | 8a8ac4a | Visual Check `46350131084` | capture **✅**, e2e **❌** (same test), release-attach **❌** (no diagnostics) | e2e failure = same 500 cause; release-attach failure → next commit |
 | 527efa3 | Visual Check `46351979983` | capture ✅, e2e **✅**, release-attach **❌** | `gh release upload` exited 1: visual-check.yml declared **no `permissions:`**, so `GITHUB_TOKEN` was read-only (the one that worked, android-build.yml's job, declares `contents: write`). |
 | 2ad9a6f | Visual Check `46353144649` | — | **ALL GREEN** (§5.1) |
+| 8ff03e0 | Visual Check `46357327361` | live build failed → **stub fallback engaged as designed** (labeled `Screenshot mode: stub`); e2e failed on `out-of-range chapter returns a real 404` — the second upstream-semantics test; stub mode now skips it (with the Talmud daf test) | stub cannot model Sefaria's real 404 semantics — same class as the daf test |
 
 ### 5.3 Root cause of the /search 500 (the one real runtime bug found by this loop)
 

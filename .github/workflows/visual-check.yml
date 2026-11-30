@@ -141,13 +141,14 @@ jobs:
           pkill -f "next start" || true
           pkill -f "next-server" || true
           sleep 3
-          # In stub mode the Sefaria daf-notation test cannot pass (the stub
-          # serves a generic integer schema, not the Talmud address scheme) —
-          # skip just that test, loudly. Everything else runs.
+          # In stub mode the two upstream-semantics tests cannot pass (the stub
+          # serves a generic integer schema for every book: no Talmud daf scheme,
+          # and /texts/Berakhot_999 returns 200 instead of 404). Skip exactly
+          # those, loudly. Everything else runs.
           if [ "$(cat screenshot-mode.txt)" = "stub" ]; then
-            echo "::warning::stub mode — skipping e2e 'Talmud book links use daf notation' (stub serves integer schema)"
+            echo "::warning::stub mode — skipping e2e upstream-semantics tests: 'Talmud book links use daf notation' and 'out-of-range chapter returns a real 404' (stub serves generic integer schema; live mode runs both)"
             set +e
-            npx playwright test --grep-invert "Talmud book links" > /tmp/e2e.log 2>&1
+            npx playwright test --grep-invert "Talmud book links|out-of-range chapter" > /tmp/e2e.log 2>&1
             RC=$?
           else
             set +e
