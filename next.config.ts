@@ -24,6 +24,15 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // The production build prerenders ~408 ISR pages (POPULAR_BOOKS chapters),
+  // firing hundreds of parallel fetches at Sefaria's rate-limited public API —
+  // historically this intermittently killed the build (429 / 8s timeouts).
+  // A gentler fan-out plus one whole-page retry per prerender keeps the build
+  // reliable without changing any runtime behavior.
+  experimental: {
+    staticGenerationMaxConcurrency: 2,
+    staticGenerationRetryCount: 2,
+  },
   async headers() {
     return [
       {
