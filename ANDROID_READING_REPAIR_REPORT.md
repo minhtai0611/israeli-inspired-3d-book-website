@@ -221,7 +221,10 @@ CI — per-commit conclusions, newest last (Visual Check / CI / Web Build / Andr
 | 8a8ac4a | ❌ `46350131084` | ✅ `46350136970` | ✅ `46350136932` | ✅ `46350137013` |
 | 527efa3 | ❌ `46351979983` | ✅ `46351985417` | ✅ `46351985472` | ✅ `46351985640` |
 | **2ad9a6f** | **✅ `46353144649`** | **✅ `46353151441`** | **✅ `46353151444`** | **✅ `46353151473`** |
+| 74e1016 (1.0.1 APK re-cut) | ⏸ cancelled (superseded by newer push) | ✅ (`quality`) | ⏸ cancelled (superseded) | ✅ `46355163774` — **publish-test-apk job succeeded**; release renamed to build 74e1016; fresh `sifria-test.apk` + `SHA256SUMS.txt` (04:47 UTC) |
+| 01fbd96 (this ledger) | ✅ `46355748202` (**Screenshot mode: live**) | ✅ `46355925200` | ❌ `46355925221` — **Sefaria upstream TimeoutError** (`/texts/Numbers_10`; `/read/Numbers/11` after 3 attempts; transient — same SHA's live builds green in CI + Visual Check; reruns refused by the GitHub API ("workflow file may be broken") and `workflow_dispatch` returns HTTP 403 for this integration) | ✅ `46355925180` (PR run) |
 
-4468ca0's Web Build/CI failures are confirmed upstream-outage flakes (§5.2). The release assets on
-`test-latest` (16 PNGs, 04:34 UTC today; APK unchanged since `c7fe972`, 02:27 UTC) are the human-facing
+4468ca0's and 01fbd96's Web Build failures are confirmed upstream-outage flakes (§5.2, §10) — the
+latter at a SHA whose CI and Visual Check live builds both passed. The release assets on `test-latest`
+(16 PNGs, 04:34 UTC today; `sifria-test.apk` re-cut from 74e1016, 04:47 UTC) are the human-facing
 evidence; screenshot pixel content was not verified from this sandbox (see §8.9).

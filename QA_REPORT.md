@@ -116,7 +116,10 @@ report records the partial result and routes verification to CI with full networ
 
 > Repair-era Visual Check history (capture assertions, the `/search` 500 root cause, the
 > read-only `GITHUB_TOKEN` on the release-attach step) is documented with run IDs in
-> `ANDROID_READING_REPAIR_REPORT.md` §5.2/§5.3 — final run `46353144649` is all-green.
+> `ANDROID_READING_REPAIR_REPORT.md` §5.2/§5.3 — Visual Check is green again on head `01fbd96`
+> (`46355748202`, live mode). Web Build went red once more on 01fbd96 (Sefaria upstream
+> TimeoutError, transient — CI + live Visual Check both green at the same SHA; reruns refused by
+> the GitHub API, `workflow_dispatch` HTTP 403).
 
 ### Artifact verification (honest scope)
 
