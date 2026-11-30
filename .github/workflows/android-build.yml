@@ -107,6 +107,19 @@ jobs:
           retention-days: 7
           path: gradle-debug.log
 
+      # The sandbox that drives this repo cannot reach GitHub's log/blob hosts,
+      # so mirror the key log lines as annotations (readable via the checks API).
+      - name: Surface gradle failure as annotations
+        if: failure()
+        run: |
+          {
+            grep -B1 -A8 -iE "what went wrong|execution failed|build failed|AAPT|Could not resolve|Could not find|Non-serializable|FAILURE:" gradle-debug.log || true
+            echo "===== tail of gradle log ====="
+            tail -n 40 gradle-debug.log
+          } | head -n 120 | while IFS= read -r line; do
+            [ -n "$line" ] && echo "::error::${line:0:900}"
+          done
+
       - name: Build release APK & AAB
         run: set -o pipefail && cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-release.log
         env:
