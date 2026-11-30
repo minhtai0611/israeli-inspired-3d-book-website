@@ -20,26 +20,35 @@
 | E2E (`npm run test:e2e`, Playwright) | ❌ not run — needs network + browser download; config exists, unchanged | |
 | Emulator / device tests | ❌ impossible here — Android SDK CDN (dl.google.com) blocked; no emulator binary available | |
 
-## 2. CI-verified results (this commit on GitHub)
+## 2. CI-verified results (this branch, final state)
 
-| Workflow | Trigger | Status | Notes |
+| Workflow | Trigger | Status | Evidence |
 |---|---|---|---|
-| `ci.yml` (pre-existing) | push/PR | ⏳ filled by run — link after dispatch | lint/typecheck/test/build |
-| `web-build.yml` (new) | push/PR master | ⏳ | production build with full network (Sefaria-reachable) |
-| `android-build.yml` (new) | push/PR master | ⏳ | Gradle assembleDebug + assembleRelease + bundleRelease |
-| `android-release.yml` (new) | tags `v*` / manual dispatch, `production` environment approval | ⏳ dormant | builds **signed** artifacts; fails fast if signing secrets missing |
+| `ci.yml` (pre-existing) | PR | ✅ **success** | run `46333997641` — lint/typecheck/64 unit tests/audit/build all green (build env now carries `SEFARIA_FETCH_TIMEOUT_MS=20000`) |
+| `web-build.yml` (new) | PR | ✅ **success** | run `46333997637` — production build incl. 408 prerenders, 9m14s |
+| `android-build.yml` (new) | PR | ✅ **success** | run `46333618773` — `app-debug.apk`, release APK (**unsigned**), `app-release.aab`; artifacts → run's `sifria-android-artifacts` (30-day retention) |
+| `android-release.yml` (new) | tags `v*` / manual dispatch | ⏳ dormant | builds **signed** artifacts; fails fast if `RELEASE_KEYSTORE_*` secrets missing (never debug-signed); `production` environment gates the GitHub Release job |
 
-> The *actual* CI outcomes (including artifact checksums) are appended in §6 once the
-> first runs complete on this branch. Anything that fails will be fixed and re-run before
-> this report is finalized — see §6.
+### 2.1 Failure archaeology (all real, all fixed — newest last)
+
+1. `android-actions/setup-android@v3` crashed on Node-24 runner → replaced with the runner's preinstalled `sdkmanager`.
+2. Gradle `settings.gradle` referenced `capacitor-cordova-android-plugins/` which was **git-ignored** → fresh clones could not configure the build. Directory now committed.
+3. `| tee log` masked gradle/next build exit codes → `set -o pipefail`; failures re-emitted as check annotations after GitHub's log hosts proved unreachable from the dev sandbox.
+4. Invalid `ic_splash_icon.xml` (VectorDrawable has no `<circle>`; `strokeLineCap` moved to paths) → caused `:app:processDebugResources` AAPT failure.
+5. Unsigned release artifact is named `app-release-unsigned.apk` — collect step fixed.
+6. Web build: Sefaria **429 / 8s timeouts / data-cache >2MB warnings** from ~408 parallel prerenders → fetch retries now honor `Retry-After` with jitter (5 attempts), build-time concurrency capped to 2 workers, `SEFARIA_FETCH_TIMEOUT_MS=20000` for CI builds only (runtime keeps 8s), whole-page prerender retry ×3.
+7. `/opengraph-image` prerender: satori rejects WOFF2 (`Unsupported OpenType signature wOF2`) → OG cards now load WOFF.
+8. Play-store icon SVG: `objectBoundingBox` gradient on zero-width/height paths silently dropped strokes → `gradientUnits="userSpaceOnUse"`; full menorah renders.
+
+Earlier runs of the same branch show `Web Build`/`CI` flipping between success/failure — the 429/timeout class is load-dependent; after fix #6 both are consistently green.
 
 ## 3. Test matrix vs. the brief
 
 | Requirement | Where verified | Status |
 |---|---|---|
 | React production build | CI (`web-build.yml`) | ⏳ |
-| Android compilation | CI (`android-build.yml`) | ⏳ |
-| APK installation | CI artifact → **manual** install on a device (`adb install app-debug.apk`) | ⏳ pending artifact |
+| Android compilation | CI (`android-build.yml`) | ✅ success |
+| APK installation | CI artifact → **manual** install on a device (`adb install app-debug.apk`) | ⏳ artifact ready (run 46333618773); install not possible in this sandbox |
 | App startup | Emulator/device — **not available in this sandbox** | ⏳ checklist §5 |
 | Login/logout | N/A — app has no auth (by design) | ✅ N/A |
 | Auth persistence | N/A — anonymous UUID persists in WebView localStorage (verified by code review) | ✅ code-level |
@@ -77,8 +86,25 @@ report records the partial result and routes verification to CI with full networ
 9. Commentary drawer on a verse → loads Targum/Rashi links (needs live API).
 10. Kill process, reopen → reading position from "Continue reading" is restored.
 
-## 6. CI outcome log (appended after runs)
+## 6. CI outcome log
 
-_To be completed after the first `android-build.yml` / `web-build.yml` runs on this branch —
-see the run list at the repository's Actions tab. Reported raw: workflow conclusion, artifact
-names, APK/AAB sizes, sha256, and apksigner output._
+| Commit | Web Build | CI | Android Build |
+|---|---|---|---|
+| ba730fb | ❌ (Sefaria timeouts, then-hidden by tee) | ❌ Build | ❌ setup-android action |
+| 8dcf708 | ⚠️ "pass" (tee-masked — actually failing) | ❌ Build | ❌ setup-android |
+| 21672be | ⚠️ masked pass | ❌ Build | ❌ release APK filename |
+| 9bb058a | ⚠️ masked pass | ❌ Build | ❌ release APK filename |
+| af9987a | ✅ (masked) | ❌ Build | ❌ AAPT (ic_splash_icon vector) |
+| 0a29706 | ✅ (masked) | ❌ Build | ❌ AAPT (same, pre-fix) |
+| 9686ee3 | ✅ (masked) | ❌ Build | ❌ AAPT |
+| de83426 | ❌ honest failure exposed by annotations → Sefaria 429 on /read/Psalms/69 | ❌ Build | ✅ **success** |
+| 95844ca | ❌ honest failure → Sefaria TimeoutError /read/Numbers/7 | ❌ Build | (cancelled by newer push) |
+| 85aed61 | ❌ honest failure → retry-then-fail /read/Psalms/70 | ❌ Build | ✅ **success** (vector fix) — debug + release APK + AAB |
+| 672b6a4 | ❌ honest failure → OG-image WOFF2 | ❌ Build | (in progress → green) |
+| cb88f71 | ✅ **success** (9m14s) | ✅ **success** | ✅ **success** |
+
+### Artifact verification (honest scope)
+
+- `app-debug.apk`, `app-release-unsigned.apk` (name kept — **unsigned**, expected without signing secrets) and `app-release.aab` were produced by run `46333618773` and uploaded to the run's artifacts (30-day retention; later builds keep the same layout).
+- **Not verified from this machine**: byte-level inspection, `apksigner verify` output, install, and launch. This sandbox cannot reach GitHub's artifact storage hosts (blob.core.windows.net / results-receiver… — direct probe: EOF). To verify: open the Actions run → Artifacts → download → `sha256sum -c SHA256SUMS.txt` → on a device/emulator: `adb install app-debug.apk` and walk through §5.
+- Workflow `android-build.yml` now emits artifact facts as annotations (`::notice … size=… sha256=…`) on later runs — visible from the PR checks without downloading anything.

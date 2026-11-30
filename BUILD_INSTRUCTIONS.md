@@ -53,7 +53,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 npx cap sync android
 cd android
 ./gradlew assembleRelease bundleRelease --no-daemon
-# unsigned     → app-release.apk  (outputs/apk/release/)
+# unsigned     → app-release-unsigned.apk  (outputs/apk/release/) — note the filename
+# signed       → app-release.apk
 # unsigned     → app-release.aab  (outputs/bundle/release/)
 ```
 With the four `RELEASE_KEYSTORE_*` env vars set, the same command yields a **signed** APK/AAB (R8-minified, resource-shrunk, `versionCode/versionName` from `android/app/build.gradle`).
@@ -123,6 +124,8 @@ npm run android:assets   # regenerates every mipmap/splash from public/icon.svg 
 | SDK location not found | `echo "sdk.dir=$ANDROID_HOME" > android/local.properties` (never committed) |
 | Release APK unsigned | missing env/secrets → see §4; **expected behavior**, not a bug |
 | `cap sync` overwrites edits in `android/` | generated dirs are git-ignored; edit `offline-shell/` and `capacitor.config.ts` instead |
+
+> **Downloading artifacts from CI:** this repo's build box could not reach GitHub's artifact storage, so artifacts are not vendored into git — open the PR's Checks → the green Android Build run → **sifria-android-artifacts** (30-day retention). Nothing is published anywhere else.
 
 ## 8. CI map
 

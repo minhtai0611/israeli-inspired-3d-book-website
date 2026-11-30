@@ -51,6 +51,12 @@ Measured **design** (no emulator exists in this sandbox — dl.google.com is blo
 - R8 + resource shrinking reduce dex/class count (expected: smaller, marginal startup gain on WebView-heavy apps).
 - Battery/network: no background services, no polling; one `/api/progress/sync` POST per chapter view (pre-existing behavior, unchanged).
 
+## 4.1 Post-fix CI reality (recorded, not estimated)
+
+- **Production build (web-build.yml, run 46333997637): 9m14s**, all 408 prerendered pages + OG images generated successfully. The previous ~1.5-minute build was an illusion created by rate-limit failures (`/read/Psalms/69` → 429, `/read/Numbers/7` → 8s timeout) — the build simply died. The cap (`staticGenerationMaxConcurrency: 8→2`) and 20s upstream timeout trade raw build speed for determinism. **Runtime ISR is untouched** (still 12h revalidate; on-demand, not build-pinned).
+- OG-image font failure (`Unsupported OpenType signature wOF2`) fixed — satori lacks WOFF2 support.
+- Android release pipeline (R8 minify + shrinkResources) builds green — dead-code/resource removal is applied at build time; APK-size delta vs. unshrunk build is measurable from the run's artifact facts (annotations) on the next run.
+
 ## 5. Measurements we refuse to invent
 
 - Post-change homepage TTFB / LCP / FCP on production — **pending deploy** of this branch.

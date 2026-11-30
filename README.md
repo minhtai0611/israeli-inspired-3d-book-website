@@ -1,6 +1,7 @@
 # Sifria · Ánh Sáng Cổ Thư (סִפְרִיָּה)
 
 [![CI](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/ci.yml/badge.svg)](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/ci.yml)
+[![Android Build](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/android-build.yml/badge.svg)](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/android-build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A reading site for classical and contemporary Jewish texts — Torah, Tanakh, Mishnah, Talmud,
