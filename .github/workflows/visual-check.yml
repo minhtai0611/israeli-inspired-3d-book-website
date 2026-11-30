@@ -4,8 +4,10 @@ name: Visual Check
 # Capacitor native shell (Chromium simulation of the Android WebView).
 # Separate from ci.yml / web-build.yml / android-build.yml — this one produces
 # the comparison screenshots referenced by ANDROID_READING_REPAIR_REPORT.md.
-# Runs on this branch only; publishes nothing by itself (the release upload is
-# a separate, explicit step performed by the android-build.yml gated job).
+# Runs on this branch only; on success it attaches the PNGs to the public
+# `test-latest` pre-release (same destination as the test APK, via
+# softprops/action-gh-release in android-build.yml — which is why this job
+# declares contents: write).
 
 on:
   push:
@@ -26,6 +28,10 @@ jobs:
   visual:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    # Write is required for `gh release upload test-latest` (create/edit
+    # pre-release assets). Read-only default makes that step exit 1.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
