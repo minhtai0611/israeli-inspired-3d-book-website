@@ -106,12 +106,20 @@ jobs:
           chmod +x android/gradlew
           sed -i -E "s/versionCode [0-9]+/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
           sed -i -E "s/versionName \"[^\"]*\"/versionName \"${{ steps.meta.outputs.versionName }}\"/" android/app/build.gradle
-          cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
+          cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-release.log
         env:
           RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+
+      - name: Upload gradle release log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gradle-release-log
+          retention-days: 7
+          path: gradle-release.log
 
       - name: Verify APK signature
         run: |
