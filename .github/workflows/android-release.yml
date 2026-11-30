@@ -65,13 +65,20 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK (platform 36)
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform & build tools
+      # ubuntu-latest ships a preinstalled Android SDK; use its sdkmanager
+      # directly (the android-actions/setup-android action currently breaks on
+      # the Node 24 runner). GitHub runners can reach dl.google.com.
+      - name: Set up Android platform 36 & build tools
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -name sdkmanager | sort -V | tail -n 1)
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          "$SDKMANAGER" --list_installed | grep -E "platforms;android-36|build-tools;36" || true
 
       - name: Verify signing secrets are configured
         env:

@@ -44,10 +44,18 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
 
       - name: Production build
-        run: npm run build
+        run: npm run build 2>&1 | tee build.log
         env:
           # The build executes generateStaticParams/ISR prerenders, which need a
           # syntactically valid DATABASE_URL; it never connects to it at build
           # time (Neon is only touched per request). This mirrors ci.yml.
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
           NEXT_PUBLIC_SITE_URL: https://israeli-inspired-3d-book-website.vercel.app
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-build-log
+          retention-days: 7
+          path: build.log
