@@ -59,7 +59,9 @@ export class SefariaUpstreamError extends Error {}
  * transient). Needed because building the site's popular chapters/books
  * (generateStaticParams) fires hundreds of concurrent requests at Sefaria;
  * without this, a single slow response under that load fails the entire
- * production build, even though a plain retry succeeds.
+ * production build, even though a plain retry succeeds. Retries honor
+ * Retry-After and back off with jitter (Sefaria throttles with 429 under
+ * parallel prerender load — hit hard in CI builds).
  *
  * The 429/5xx branch was added after a one-off Sefaria 5xx on a rarely-hit
  * ref (e.g. an out-of-range /read/[book]/[chapter] chapter number) turned
@@ -69,20 +71,33 @@ export class SefariaUpstreamError extends Error {}
  * still throws exactly as before — only the last attempt's response/error is
  * ever surfaced to the caller.
  */
-async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
+function backoffMs(res: Response | null, attempt: number): number {
+  // Honor the upstream's own Retry-After when it throttles us (Sefaria 429),
+  // with a hard cap so a hostile header can't stall the build forever.
+  const retryAfter = res?.headers.get("retry-after");
+  if (retryAfter) {
+    const secs = Number(retryAfter);
+    if (Number.isFinite(secs) && secs >= 0) return Math.min(secs * 1000, 10_000);
+  }
+  // Otherwise: 1s, 2s, 4s, 8s… with ±25% jitter (thundering-herd protection).
+  const base = Math.min(1000 * 2 ** attempt, 8000);
+  return base * (0.75 + Math.random() * 0.5);
+}
+
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Promise<Response> {
   let lastError: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
       const res = await fetch(url, init);
       const transientStatus = res.status === 429 || res.status >= 500;
       if (transientStatus && i < attempts - 1) {
-        await new Promise((r) => setTimeout(r, 300 * 2 ** i));
+        await new Promise((r) => setTimeout(r, backoffMs(res, i)));
         continue;
       }
       return res;
     } catch (e) {
       lastError = e;
-      if (i < attempts - 1) await new Promise((r) => setTimeout(r, 300 * 2 ** i));
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, backoffMs(null, i)));
     }
   }
   throw lastError;
