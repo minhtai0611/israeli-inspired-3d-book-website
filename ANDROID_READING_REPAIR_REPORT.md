@@ -133,7 +133,13 @@ screenshots + assertions ✅** → artifact upload ✅ → **attach to `test-lat
 | 8a8ac4a | Visual Check `46350131084` | capture **✅**, e2e **❌** (same test), release-attach **❌** (no diagnostics) | e2e failure = same 500 cause; release-attach failure → next commit |
 | 527efa3 | Visual Check `46351979983` | capture ✅, e2e **✅**, release-attach **❌** | `gh release upload` exited 1: visual-check.yml declared **no `permissions:`**, so `GITHUB_TOKEN` was read-only (the one that worked, android-build.yml's job, declares `contents: write`). |
 | 2ad9a6f | Visual Check `46353144649` | — | **ALL GREEN** (§5.1) |
-| 8ff03e0 | Visual Check `46357327361` | live build failed → **stub fallback engaged as designed** (labeled `Screenshot mode: stub`); e2e failed on `out-of-range chapter returns a real 404` — the second upstream-semantics test; stub mode now skips it (with the Talmud daf test) | stub cannot model Sefaria's real 404 semantics — same class as the daf test |
+| 8ff03e0 | ❌ `46357327361` — live build failed → **stub fallback engaged as designed** (labeled); e2e failed on `out-of-range chapter returns a real 404`, the second upstream-semantics test | ✅ `46357331845` | ✅ `46357331797` | ✅ `46357331741` |
+| **0647e7c** | **✅ `46358437360` (Screenshot mode: live)** | **✅ `46358446041`** | **✅ `46358446064`** | **✅ `46358446029`** |
+
+Stub mode now skips exactly the two upstream-semantics e2e tests, loudly (`Talmud book links
+use daf notation`, `out-of-range chapter returns a real 404`) — the stub serves a generic integer
+schema for every book and cannot model live Sefaria's daf addressing or its 404 semantics.
+Live mode runs the full 5-test suite unchanged (0647e7c proved this end-to-end: green, live).
 
 ### 5.3 Root cause of the /search 500 (the one real runtime bug found by this loop)
 
@@ -226,6 +232,7 @@ CI — per-commit conclusions, newest last (Visual Check / CI / Web Build / Andr
 | 01fbd96 (this ledger) | ✅ `46355748202` (**Screenshot mode: live**) | ✅ `46355925200` | ❌ `46355925221` — **Sefaria upstream TimeoutError** (`/texts/Numbers_10`; `/read/Numbers/11` after 3 attempts; transient — same SHA's live builds green in CI + Visual Check; reruns refused by the GitHub API ("workflow file may be broken") and `workflow_dispatch` returns HTTP 403 for this integration) | ✅ `46355925180` (PR run) |
 
 4468ca0's and 01fbd96's Web Build failures are confirmed upstream-outage flakes (§5.2, §10) — the
-latter at a SHA whose CI and Visual Check live builds both passed. The release assets on `test-latest`
+latter at a SHA whose CI and Visual Check live builds both passed. **0647e7c is fully green on
+live Sefaria: Web Build, CI, Android Build, Visual Check (live).** The release assets on `test-latest`
 (16 PNGs, 04:34 UTC today; `sifria-test.apk` re-cut from 74e1016, 04:47 UTC) are the human-facing
 evidence; screenshot pixel content was not verified from this sandbox (see §8.9).
