@@ -3,7 +3,7 @@ import { Logo } from "./Logo";
 
 export function SiteFooter() {
   return (
-    <footer className="relative z-10 mt-24 border-t border-[#d4af37]/15 bg-[#06080f]/70 backdrop-blur-xl">
+    <footer className="site-chrome relative z-10 mt-24 border-t border-[#d4af37]/15 bg-[#06080f]/70 backdrop-blur-xl">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-4 lg:px-10">
         <div className="lg:col-span-2">
           <Logo />
@@ -44,6 +44,7 @@ export function SiteFooter() {
           </h4>
           <ul className="space-y-2 text-sm text-parchment/75">
             <li><Link className="hover:text-parchment" href="/about">Về chúng tôi</Link></li>
+            <li><Link className="hover:text-parchment" href="/privacy">Quyền riêng tư</Link></li>
             <li>
               <a
                 className="hover:text-parchment"

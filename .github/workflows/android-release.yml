@@ -1,0 +1,169 @@
+name: Android Release
+
+# Cut a signed release: builds app-release.apk + app-release.aab and attaches
+# them to a GitHub Release when triggered by a version tag (or manually).
+#
+# Safety rails (non-negotiable, by design):
+#   - Runs only on tags v* or explicit workflow_dispatch — never on every commit.
+#   - The `release` job sits behind the `production` GitHub Environment, so a
+#     repository admin can require manual approval before this job starts.
+#   - Signing material ONLY comes from encrypted secrets; nothing is committed.
+#   - If RELEASE_KEYSTORE_BASE64 / RELEASE_KEYSTORE_PASSWORD / RELEASE_KEY_ALIAS /
+#     RELEASE_KEY_PASSWORD are unset, the workflow FAILS FAST with instructions —
+#     it never falls back to a debug-signed "release".
+#   - Uploading to Google Play (or any store) is intentionally NOT automated;
+#     see GOOGLE_PLAY_CHECKLIST.md. Play publishing is a human decision.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      versionName:
+        description: "Version name to stamp (e.g. 1.0.1). Version code is auto-bumped from GITHUB_RUN_NUMBER."
+        required: true
+        type: string
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write # create the GitHub Release + upload assets
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    outputs:
+      versionName: ${{ steps.meta.outputs.versionName }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            VN="${GITHUB_REF_NAME#v}"
+          else
+            VN="${{ inputs.versionName }}"
+          fi
+          echo "versionName=$VN" >> "$GITHUB_OUTPUT"
+          echo "Releasing versionName=$VN versionCode=$GITHUB_RUN_NUMBER"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies (npm 10)
+        run: npx npm@10 ci
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # ubuntu-latest ships a preinstalled Android SDK; use its sdkmanager
+      # directly (the android-actions/setup-android action currently breaks on
+      # the Node 24 runner). GitHub runners can reach dl.google.com.
+      - name: Set up Android platform 36 & build tools
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ] && [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -name sdkmanager | sort -V | tail -n 1)
+          fi
+          echo "Using sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          "$SDKMANAGER" --list_installed | grep -E "platforms;android-36|build-tools;36" || true
+
+      - name: Verify signing secrets are configured
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KS_PW: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          missing=0
+          [ -z "$KEYSTORE_B64" ] && echo "::error::Missing secret RELEASE_KEYSTORE_BASE64" && missing=1
+          [ -z "$KS_PW" ]        && echo "::error::Missing secret RELEASE_KEYSTORE_PASSWORD" && missing=1
+          [ -z "$KEY_ALIAS" ]    && echo "::error::Missing secret RELEASE_KEY_ALIAS" && missing=1
+          [ -z "$KEY_PW" ]       && echo "::error::Missing secret RELEASE_KEY_PASSWORD" && missing=1
+          if [ "$missing" = "1" ]; then
+            echo "::error::Release signing is not configured. See BUILD_INSTRUCTIONS.md §Signing. The workflow will not fall back to debug signing."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "${{ runner.temp }}/release.keystore"
+
+      - name: Capacitor sync
+        run: npx cap sync android
+
+      - name: Stamp version & build signed release
+        run: |
+          chmod +x android/gradlew
+          sed -i -E "s/versionCode [0-9]+/versionCode ${GITHUB_RUN_NUMBER}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]*\"/versionName \"${{ steps.meta.outputs.versionName }}\"/" android/app/build.gradle
+          cd android && ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace 2>&1 | tee ../gradle-release.log
+        env:
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+
+      - name: Upload gradle release log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gradle-release-log
+          retention-days: 7
+          path: gradle-release.log
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Collect release artifacts
+        run: |
+          mkdir -p release-artifacts
+          cp android/app/build/outputs/apk/release/app-release.apk release-artifacts/sifria-${{ steps.meta.outputs.versionName }}.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab release-artifacts/sifria-${{ steps.meta.outputs.versionName }}.aab
+          sha256sum release-artifacts/* | tee release-artifacts/SHA256SUMS.txt
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: sifria-release-${{ steps.meta.outputs.versionName }}
+          retention-days: 90
+          path: release-artifacts/
+
+  github-release:
+    # Publishes a GitHub Release with the signed artifacts attached.
+    # Put an approving reviewer on the `production` environment to require
+    # manual sign-off before the release is published.
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: sifria-release-${{ needs.build.outputs.versionName }}
+          path: release-artifacts
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', needs.build.outputs.versionName) }}
+          name: Sifria ${{ needs.build.outputs.versionName }}
+          body: |
+            Signed Android release for Sifria.
+
+            - `sifria-${{ needs.build.outputs.versionName }}.apk` — signed release APK (sideload / device testing)
+            - `sifria-${{ needs.build.outputs.versionName }}.aab` — signed AAB for Google Play (upload via Play Console or `play-publish` — see GOOGLE_PLAY_CHECKLIST.md)
+
+            Verify checksums against `SHA256SUMS.txt`.
+          files: release-artifacts/*

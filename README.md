@@ -1,6 +1,7 @@
 # Sifria · Ánh Sáng Cổ Thư (סִפְרִיָּה)
 
 [![CI](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/ci.yml/badge.svg)](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/ci.yml)
+[![Android Build](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/android-build.yml/badge.svg)](https://github.com/minhtai0611/israeli-inspired-3d-book-website/actions/workflows/android-build.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A reading site for classical and contemporary Jewish texts — Torah, Tanakh, Mishnah, Talmud,
@@ -29,6 +30,27 @@ served as-is from Sefaria.
 - WCAG AA contrast, reduced-motion and high-contrast support, full keyboard navigation
 - Dynamic OG images, sitemaps, and structured data for search and social sharing
 - Security headers (CSP, HSTS, X-Frame-Options) on every response
+
+## Android app
+
+The site ships as a native Android app, **Sifria** (`com.sifria.app`), built with **Capacitor 8**.
+It is a thin, hardened WebView shell over the live production site — SSR/ISR and every API route
+keep working unchanged — plus genuine native features: branded splash & status bar, a native Android
+chrome *inside* the WebView (top app bar, navigation drawer, bottom navigation, safe-area handling,
+hardware back that respects open overlays), distraction-free reading mode with themes and A−/A+,
+native share sheet in the reader, deep links (`https://…vercel.app/*` and `sifria://…`), and an
+on-brand offline fallback with network-status detection. Reader text goes through a parser-based
+sanitizer pipeline (no raw HTML leaks; per-block RTL/LTR detection).
+
+```bash
+npx npm@10 ci
+npx cap sync android
+cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-debug.apk
+```
+
+See [`ANDROID_ARCHITECTURE.md`](ANDROID_ARCHITECTURE.md), [`BUILD_INSTRUCTIONS.md`](BUILD_INSTRUCTIONS.md),
+[`GOOGLE_PLAY_CHECKLIST.md`](GOOGLE_PLAY_CHECKLIST.md) and [`QA_REPORT.md`](QA_REPORT.md).
+The website itself is untouched — Capacitor never writes `src/`.
 
 ## Tech stack
 
@@ -94,7 +116,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 CI runs lint, typecheck, tests, a dependency audit, and a build on every push. A weekly Vercel
 Cron job does a fast metadata-only catalog refresh; E2E and Lighthouse run manually — both need a
-full production build.
+full production build. A separate Visual Check workflow
+([`.github/workflows/visual-check.yml`](.github/workflows/visual-check.yml)) captures the site and a
+Chromium simulation of the Android shell on every push to the Android repair branch.
 
 ## Architecture
 

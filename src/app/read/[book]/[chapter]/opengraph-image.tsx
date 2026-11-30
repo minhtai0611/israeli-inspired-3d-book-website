@@ -1,5 +1,18 @@
 import { ImageResponse } from "next/og";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { viBook } from "@/lib/vi";
+
+// See src/app/opengraph-image.tsx — disk-loaded self-hosted font instead of a
+// Google Fonts round-trip at build time.
+async function loadFonts() {
+  const [cg] = await Promise.all([
+    readFile(join(process.cwd(), "public/fonts/cormorant-garamond-vietnamese-700-normal.woff")),
+  ]);
+  return [
+    { name: "Cormorant Garamond", data: cg, weight: 700 as const, style: "normal" as const },
+  ];
+}
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -34,7 +47,7 @@ export default async function Image({
           backgroundImage:
             "radial-gradient(ellipse at 20% 10%, rgba(212,175,55,0.25), transparent 60%)",
           color: "#f4ead2",
-          fontFamily: "serif",
+          fontFamily: "Cormorant Garamond",
         }}
       >
         <span style={{ fontSize: 22, letterSpacing: 6, color: "#d4af37" }}>
@@ -48,6 +61,6 @@ export default async function Image({
         </span>
       </div>
     ),
-    size,
+    { ...size, fonts: await loadFonts() },
   );
 }

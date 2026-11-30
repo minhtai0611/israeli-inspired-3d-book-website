@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext HTTP is never valid for this app: every backend the app talks to
+     (Vercel production origin, Sefaria upstream via that origin, the same-origin
+     audio proxy) is HTTPS. Base config applies to all domains; there is no debug
+     override so a misconfigured build still fails closed. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

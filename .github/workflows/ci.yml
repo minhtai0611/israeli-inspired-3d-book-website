@@ -24,3 +24,4 @@ jobs:
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
           NEXT_PUBLIC_SITE_URL: https://example.com
+          SEFARIA_FETCH_TIMEOUT_MS: "20000"

@@ -1,0 +1,162 @@
+name: Visual Check
+
+# Live screenshot + render-assertion pass for the web build and the
+# Capacitor native shell (Chromium simulation of the Android WebView).
+# Separate from ci.yml / web-build.yml / android-build.yml — this one produces
+# the comparison screenshots referenced by ANDROID_READING_REPAIR_REPORT.md.
+# Runs on this branch only; on success it attaches the PNGs to the public
+# `test-latest` pre-release (same destination as the test APK, via
+# softprops/action-gh-release in android-build.yml — which is why this job
+# declares contents: write).
+
+on:
+  push:
+    branches: [arena/d9f2906e-israeli-inspired-3d-book-websi]
+
+concurrency:
+  group: visual-check-${{ github.ref }}
+  cancel-in-progress: true
+
+# Placeholder — nothing here ever connects (mirrors web-build.yml/ci.yml);
+# src/app/api/health and src/lib/library-db.ts statically import @/db, which
+# throws at import time without a syntactically valid DATABASE_URL.
+env:
+  DATABASE_URL: postgresql://user:pass@localhost:5432/db
+  NEXT_PUBLIC_SITE_URL: https://israeli-inspired-3d-book-website.vercel.app
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # Write is required for `gh release upload test-latest` (create/edit
+    # pre-release assets). Read-only default makes that step exit 1.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies (npm 10)
+        run: npx npm@10 ci
+
+      # The dev sandbox cannot reach GitHub's log hosts, so emit key failure
+      # lines as annotations (readable via the checks API), same as web-build.yml.
+      # If (and only if) the live build died on a Sefaria upstream condition,
+      # fall back to the committed stub so the UI can still be verified —
+      # screenshots are then labeled SCREENSHOTS-MODE.txt=stub (synthetic
+      # content). A genuine code failure exits 1 and is reported as such.
+      - name: Build (live Sefaria data; stub fallback only on upstream failure)
+        run: |
+          set +e
+          npm run build > build.log 2>&1
+          RC=$?
+          if [ $RC -eq 0 ]; then
+            echo "live" > screenshot-mode.txt
+            tail -n 15 build.log
+            exit 0
+          fi
+          if grep -qiE "TimeoutError|Sefaria|429|fetch failed|ECONNRESET|enotfound|ETIMEDOUT|prerender-error" build.log; then
+            echo "::warning::Live Sefaria build failed — falling back to stub build for UI verification (synthetic content; live-data verification remains web-build.yml's job)"
+            node scripts/sefaria-stub.mjs 8899 > /tmp/stub.log 2>&1 &
+            STUB_PID=$!
+            sleep 1
+            DATABASE_URL=postgresql://user:pass@localhost:5432/db \
+              SEFARIA_BASE_URL=http://127.0.0.1:8899/api \
+              npm run build > build-stub.log 2>&1
+            RC=$?
+            kill $STUB_PID 2>/dev/null
+            tail -n 5 build-stub.log
+            if [ $RC -eq 0 ]; then
+              echo "stub" > screenshot-mode.txt
+              echo "SEFARIA_BASE_URL=http://127.0.0.1:8899/api" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "::error::Stub fallback build also failed — this IS a code failure"
+            tail -n 3 build-stub.log | while IFS= read -r line; do echo "::error::stub-tail3 ${line:0:900}"; done
+            exit $RC
+          fi
+          tail -n 3 build.log | while IFS= read -r line; do echo "::error::tail3 ${line:0:900}"; done
+          grep -n -iE "error|failed|timeout|exceed|ECONNRESET|429|fetch failed" build.log | tail -n 40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+          exit $RC
+        env:
+          SEFARIA_FETCH_TIMEOUT_MS: "20000"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-check-build-log
+          retention-days: 7
+          path: build.log
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Start the production server
+        run: |
+          if [ "$(cat screenshot-mode.txt)" = "stub" ]; then
+            nohup node scripts/sefaria-stub.mjs 8899 >/tmp/stub-serve.log 2>&1 &
+            sleep 1
+          fi
+          nohup npm start -- --port 3000 >/tmp/next-start.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -fsS -m 2 http://127.0.0.1:3000/ >/dev/null 2>&1; then echo "server up (mode=$(cat screenshot-mode.txt))"; exit 0; fi
+            sleep 2
+          done
+          echo "server failed to start"; cat /tmp/next-start.log; exit 1
+
+      - name: Capture screenshots + assertions
+        run: |
+          echo "::notice::Screenshot mode: $(cat screenshot-mode.txt)"
+          mkdir -p screenshots && cp screenshot-mode.txt screenshots/SCREENSHOTS-MODE.txt
+          node scripts/capture-screenshots.mjs http://127.0.0.1:3000 screenshots
+
+      # always() so failed captures are still debuggable from the artifact;
+      # the release attach below stays success-gated.
+      - name: Upload screenshots as workflow artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sifria-visual-check
+          path: screenshots/
+          retention-days: 30
+
+      - name: Attach screenshots to the public test pre-release
+        if: success()
+        run: gh release upload test-latest screenshots/*.png --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Regression: the repo's own end-to-end suite against this build.
+      # Ordered last so a failure here can't block the screenshot/release steps.
+      # Playwright boots its own `npm start` server (reuseExistingServer is false
+      # in CI), so stop the manual one from the capture step first.
+      - name: E2E regression (Playwright)
+        if: always()
+        run: |
+          pkill -f "next start" || true
+          pkill -f "next-server" || true
+          sleep 3
+          # In stub mode the two upstream-semantics tests cannot pass (the stub
+          # serves a generic integer schema for every book: no Talmud daf scheme,
+          # and /texts/Berakhot_999 returns 200 instead of 404). Skip exactly
+          # those, loudly. Everything else runs.
+          if [ "$(cat screenshot-mode.txt)" = "stub" ]; then
+            echo "::warning::stub mode — skipping e2e upstream-semantics tests: 'Talmud book links use daf notation' and 'out-of-range chapter returns a real 404' (stub serves generic integer schema; live mode runs both)"
+            set +e
+            npx playwright test --grep-invert "Talmud book links|out-of-range chapter" > /tmp/e2e.log 2>&1
+            RC=$?
+          else
+            set +e
+            npm run test:e2e > /tmp/e2e.log 2>&1
+            RC=$?
+          fi
+          if [ $RC -ne 0 ]; then
+            tail -n 80 /tmp/e2e.log | while IFS= read -r line; do echo "::error::e2e ${line:0:900}"; done
+            exit $RC
+          fi
+          tail -n 15 /tmp/e2e.log

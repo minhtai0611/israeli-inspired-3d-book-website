@@ -1,0 +1,74 @@
+name: Web Build
+
+# Fast feedback for the Next.js site itself. Complements (does not replace) the
+# existing ci.yml quality gate; keeps the deployed Vercel site green.
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ["android/**", "**.md", "docs/**"]
+  pull_request:
+    branches: [master]
+    paths-ignore: ["android/**", "**.md", "docs/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: web-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies (npm 10)
+        run: npx npm@10 ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm run test:cov
+
+      - name: Security audit (production deps, block HIGH+)
+        run: npm audit --omit=dev --audit-level=high
+
+      # The dev sandbox driving this repo cannot reach GitHub's log hosts, so
+      # emit the key failure lines as annotations (readable via the checks API)
+      # while still failing the step honestly when the build fails.
+      - name: Production build
+        run: |
+          set +e
+          npm run build > build.log 2>&1
+          RC=$?
+          if [ $RC -ne 0 ]; then
+            tail -n 3 build.log | while IFS= read -r line; do echo "::error::tail3 ${line:0:900}"; done
+            grep -n -iE "error|failed|timeout|exceed|ECONNRESET|429|fetch failed" build.log | tail -n 40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+            exit $RC
+          fi
+          tail -n 15 build.log
+        env:
+          # The build executes generateStaticParams/ISR prerenders, which need a
+          # syntactically valid DATABASE_URL; it never connects to it at build
+          # time (Neon is only touched per request). This mirrors ci.yml.
+          DATABASE_URL: postgresql://user:pass@localhost:5432/db
+          NEXT_PUBLIC_SITE_URL: https://israeli-inspired-3d-book-website.vercel.app
+          SEFARIA_FETCH_TIMEOUT_MS: "20000"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-build-log
+          retention-days: 7
+          path: build.log
