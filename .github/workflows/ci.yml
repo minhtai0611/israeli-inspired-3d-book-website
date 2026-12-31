@@ -22,9 +22,19 @@ jobs:
       # lands without warning, and when the audit ran first it skipped the build
       # entirely — a real build break would have gone unnoticed.
       - name: Build
-        run: npm run build
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
           NEXT_PUBLIC_SITE_URL: https://example.com
+        run: |
+          set +e
+          npm run build > /tmp/build.log 2>&1
+          status=$?
+          tail -n 40 /tmp/build.log
+          if [ "$status" -ne 0 ]; then
+            # Annotations are readable from the API; job logs are not always.
+            err=$(grep -n -B 2 -A 12 -m 3 -E "^\s*(Error|Build error|Failed|⨯)" /tmp/build.log | head -c 6000 | tr '\n' '\001')
+            echo "::error title=build::$(printf '%s' "$err" | tr '\001' '\036')"
+            exit "$status"
+          fi
       - name: Security audit (production deps, block HIGH+)
         run: npm audit --omit=dev --audit-level=high
