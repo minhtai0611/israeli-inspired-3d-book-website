@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 import { viBook } from "@/lib/vi";
+import { POPULAR_BOOKS } from "@/lib/popular-books";
+import { STATIC_EXPORT } from "@/lib/build-mode";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -7,6 +9,16 @@ export const contentType = "image/png";
 // `output: "export"` has no server to render this on demand, so the image is
 // generated once per build (Next errors out without this in export mode).
 export const dynamic = "force-static";
+
+/** Mirrors the reader page's own params so an export can emit one PNG per
+ * prerendered chapter; on Vercel the image stays per-request (dynamicParams). */
+function chapterOgParams() {
+  return POPULAR_BOOKS.flatMap(([title, chapterCount]) =>
+    Array.from({ length: chapterCount }, (_, i) => ({ book: title, chapter: String(i + 1) })),
+  );
+}
+
+export const generateStaticParams = STATIC_EXPORT ? chapterOgParams : undefined;
 
 // No Hebrew text here: next/og's renderer (satori) has no access to the
 // site's CSS-loaded Hebrew font (next/font's Frank Ruhl Libre isn't
