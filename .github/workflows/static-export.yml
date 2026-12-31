@@ -41,7 +41,18 @@ jobs:
         # Postgres, falling back to the live Sefaria index (src/db/index.ts).
         env:
           NEXT_PUBLIC_SITE_URL: https://${{ env.CF_PAGES_PROJECT }}.pages.dev
-        run: npm run build:static
+        run: |
+          set +e
+          npm run build:static > /tmp/build.log 2>&1
+          status=$?
+          tail -n 80 /tmp/build.log
+          if [ "$status" -ne 0 ]; then
+            # Surface the failure as a check-run annotation: job logs are not
+            # always retrievable from CI-only environments, annotations are.
+            err=$(grep -n -B 2 -A 15 -m 3 -E "^\s*(Error|Build error|Failed|⨯)" /tmp/build.log | head -c 6000 | tr '\n' '\001')
+            echo "::error title=static export build::$(printf '%s' "$err" | tr '\001' '\036')"
+            exit "$status"
+          fi
 
       - name: Report what was exported
         run: |
