@@ -56,15 +56,21 @@ jobs:
 
       - name: Report what was exported
         run: |
+          files=$(find out -type f | wc -l)
+          html=$(find out -name '*.html' | wc -l)
+          read_pages=$(find out/read -name '*.html' 2>/dev/null | wc -l)
+          size=$(du -sh out | cut -f1)
+          # Annotations are readable from the API, unlike job logs in restricted
+          # environments — this is how the export size gets verified.
+          echo "::notice title=static export::$files files, $html HTML pages, $read_pages /read pages, $size"
           echo "### Static export summary" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "| Metric | Value |" >> "$GITHUB_STEP_SUMMARY"
           echo "| --- | --- |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Total files | $(find out -type f | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| HTML pages | $(find out -name '*.html' | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| \`/read\` pages | $(find out/read -name '*.html' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| \`/book\` pages | $(find out/book -name '*.html' 2>/dev/null | wc -l) |" >> "$GITHUB_STEP_SUMMARY"
-          echo "| Bundle size | $(du -sh out | cut -f1) |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Total files | $files |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| HTML pages | $html |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| \`/read\` pages | $read_pages |" >> "$GITHUB_STEP_SUMMARY"
+          echo "| Bundle size | $size |" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "Cloudflare Pages limits: 20,000 files, 25 MiB/file." >> "$GITHUB_STEP_SUMMARY"
 

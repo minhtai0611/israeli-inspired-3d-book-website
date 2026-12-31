@@ -177,3 +177,20 @@ Mọi cách để kiểm tra / đổi visibility (nếu sau này chuyển privat
 - [Oracle Cloud Always Free](https://www.oracle.com/cloud/free/) · [Always Free limits breakdown (12/2026)](https://startupcredits.fyi/blog/oracle-cloud-free-tier/)
 - [Next.js Static Exports docs](https://nextjs.org/docs/app/guides/static-exports) · [OpenNext Cloudflare](https://opennextjs.org/cloudflare)
 - [Neon plans](https://neon.com/docs/introduction/plans) · [Netlify credit pricing](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/credit-based-pricing-plans/) · [Render pricing](https://render.com/pricing)
+
+---
+
+## 9. Kết quả thực nghiệm (cập nhật 31/12/2026)
+
+Phương án A đã được **dựng và build thật** trên CI, không chỉ trên giấy:
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Workflow | `.github/workflows/static-export.yml` — build + upload artifact + deploy Cloudflare Pages (khi có secret) |
+| Build | ✅ thành công: **801 trang** prerender (382 chương của 12 sách + 12 mục lục + 14 bộ sưu tập + OG image + sitemap) |
+| Thời gian build | ~9 phút (2 worker, throttle Sefaria để không bị `429`) |
+| Lỗi đã gặp và đã sửa | `dynamic`/`dynamicParams`/`generateStaticParams` bắt buộc với `output: "export"`; Sefaria `429` khi prerender song song; timeout bị tính cả lúc request còn xếp hàng; `DATABASE_URL` bắt buộc làm crash build |
+| Giới hạn còn lại | Chỉ phục vụ những chương đã prerender — deep link ngoài 382 chương 404; không có bình luận/audio/sync server; tìm toàn văn cần server vì Sefaria không mở CORS |
+
+→ Chi tiết & cách deploy: [`docs/static-export-vi.md`](./static-export-vi.md)
+→ Bản full-stack giữ 100% tính năng: [`docs/self-hosting-vi.md`](./self-hosting-vi.md) + `deploy/`

@@ -1,0 +1,23 @@
+# The app sets its own security headers (CSP, HSTS, X-Frame-Options) from
+# next.config.ts — Caddy must not add a second CSP, so this file stays a plain
+# reverse proxy with sane compression and timeouts.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Long-lived cache for hashed build assets; everything else goes to Next.
+	@immutable path /_next/static/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	reverse_proxy app:3000 {
+		# Audio streaming (api/audio-cantillation/stream) proxies upstream mp3s;
+		# keep the connection open long enough for a chapter-long clip.
+		transport http {
+			read_timeout 300s
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

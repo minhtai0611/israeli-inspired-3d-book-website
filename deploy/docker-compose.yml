@@ -1,0 +1,87 @@
+# Sifria — full-stack self-host bundle (app + Postgres + Caddy, optional Cloudflare Tunnel).
+#
+#   cp deploy/.env.example deploy/.env      # then edit
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+# Everything here is sized to fit Oracle Cloud's Always Free Ampere A1 shape
+# (2 OCPU / 12 GB RAM) but runs on any $4 VPS or a home server just as well.
+name: sifria
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sifria
+      POSTGRES_USER: sifria
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sifria -d sifria"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    # Not published to the host: only the app container needs to reach it.
+    expose:
+      - "5432"
+
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Local socket-free connection; Postgres here is the app's cache + catalog
+      # mirror, and src/lib/sefaria.ts falls back to Sefaria when it is slow.
+      DATABASE_URL: postgresql://sifria:${POSTGRES_PASSWORD}@db:5432/sifria
+      NEXT_PUBLIC_SITE_URL: ${SITE_URL:?set SITE_URL in deploy/.env}
+      NODE_ENV: production
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 40s
+
+  # Reverse proxy with automatic HTTPS. If you put Cloudflare in front (for the
+  # free unlimited bandwidth/CDN, or via a Tunnel on a home connection), keep
+  # Caddy — it still terminates TLS locally and Cloudflare can run in Flexible
+  # or Full mode.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?set SITE_DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+  # Optional: expose the stack through Cloudflare Tunnel instead of opening
+  # ports (needed on home connections / CGNAT, and it gives unmetered bandwidth
+  # for free). Enable with `--profile tunnel` and set TUNNEL_TOKEN.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - app
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,12 @@
+# Keep the build context small and deterministic: dependencies and generated
+# output are rebuilt inside the image.
+node_modules
+.next
+out
+.git
+.github
+coverage
+test-results
+playwright-report
+*.log
+deploy/.env

@@ -54,6 +54,13 @@ export const SECURITY_HEADERS: { key: string; value: string }[] = [
  */
 const STATIC_EXPORT = process.env.STATIC_EXPORT === "1";
 
+/**
+ * `BUILD_STANDALONE=1` emits `.next/standalone` — the minimal server bundle used
+ * by deploy/Dockerfile for self-hosting (Oracle Always Free, any VPS, home
+ * server). Default (Vercel) build output is unchanged.
+ */
+const BUILD_STANDALONE = process.env.BUILD_STANDALONE === "1";
+
 const nextConfig: NextConfig = STATIC_EXPORT
   ? {
       output: "export",
@@ -67,6 +74,7 @@ const nextConfig: NextConfig = STATIC_EXPORT
       // No `headers()`: static hosts serve files, not responses we control here.
     }
   : {
+      ...(BUILD_STANDALONE ? { output: "standalone" as const } : {}),
       async headers() {
         return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
       },
