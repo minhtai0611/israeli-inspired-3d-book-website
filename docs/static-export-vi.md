@@ -1,6 +1,8 @@
 # Phương án A — Static export → Cloudflare Pages
 
-> Trạng thái: **build đã xanh trên CI** (`.github/workflows/static-export.yml`, run 52946390985): 801 trang được prerender, artifact `static-out` được upload. Bước deploy lên Cloudflare Pages chỉ còn thiếu 2 secret của bạn.
+> Trạng thái: **build đã xanh trên CI** (`.github/workflows/static-export.yml`, run 52947939817): **2.899 file / 415 trang HTML / 382 trang `/read` / 112 MB**, artifact `static-out` được upload. Bước deploy lên Cloudflare Pages chỉ còn thiếu 2 secret của bạn.
+>
+> Đối chiếu giới hạn Cloudflare Pages: 20.000 file (dùng 14%), 25 MiB/file ✅, 500 build/tháng ✅.
 
 ---
 

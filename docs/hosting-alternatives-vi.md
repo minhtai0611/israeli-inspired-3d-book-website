@@ -187,7 +187,7 @@ Phương án A đã được **dựng và build thật** trên CI, không chỉ 
 | Hạng mục | Kết quả |
 | --- | --- |
 | Workflow | `.github/workflows/static-export.yml` — build + upload artifact + deploy Cloudflare Pages (khi có secret) |
-| Build | ✅ thành công: **801 trang** prerender (382 chương của 12 sách + 12 mục lục + 14 bộ sưu tập + OG image + sitemap) |
+| Build | ✅ thành công: **2.899 file, 415 trang HTML, 382 trang `/read`, 112 MB** (382 chương + 12 mục lục + 14 bộ sưu tập + OG image + sitemap) |
 | Thời gian build | ~9 phút (2 worker, throttle Sefaria để không bị `429`) |
 | Lỗi đã gặp và đã sửa | `dynamic`/`dynamicParams`/`generateStaticParams` bắt buộc với `output: "export"`; Sefaria `429` khi prerender song song; timeout bị tính cả lúc request còn xếp hàng; `DATABASE_URL` bắt buộc làm crash build |
 | Giới hạn còn lại | Chỉ phục vụ những chương đã prerender — deep link ngoài 382 chương 404; không có bình luận/audio/sync server; tìm toàn văn cần server vì Sefaria không mở CORS |
