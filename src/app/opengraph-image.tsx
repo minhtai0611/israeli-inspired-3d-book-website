@@ -4,6 +4,10 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "Sifria · Ánh Sáng Cổ Thư";
 
+// `output: "export"` has no server to render this on demand, so the image is
+// generated once per build (Next errors out without this in export mode).
+export const dynamic = "force-static";
+
 export default function Image() {
   return new ImageResponse(
     (

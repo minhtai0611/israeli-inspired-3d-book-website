@@ -4,6 +4,10 @@ import { viBook } from "@/lib/vi";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
+// `output: "export"` has no server to render this on demand, so the image is
+// generated once per build (Next errors out without this in export mode).
+export const dynamic = "force-static";
+
 // No Hebrew text here: next/og's renderer (satori) has no access to the
 // site's CSS-loaded Hebrew font (next/font's Frank Ruhl Libre isn't
 // available as a raw file to pass via ImageResponse's `fonts` option), so
