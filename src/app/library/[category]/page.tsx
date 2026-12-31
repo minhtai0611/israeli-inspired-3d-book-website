@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getIndex } from "@/lib/sefaria";
 import { viBook, viCategory } from "@/lib/vi";
 import {
+  CATEGORY_ORDER,
   categoryFromSlug,
   categorySlug,
   flattenBooks,
@@ -22,6 +23,24 @@ type Props = {
   params: Promise<{ category: string }>;
   searchParams: Promise<{ q?: string; sort?: string; page?: string }>;
 };
+
+/**
+ * One page per category. Required by `output: "export"` (a static host has no
+ * server to build an unknown category on demand) and, on Vercel, merely warms
+ * the CDN cache for the dozen category pages that exist.
+ */
+async function categoryParams() {
+  try {
+    const grouped = groupByCategory(flattenBooks(await getIndex()));
+    return [...grouped.keys()].map((category) => ({ category: categorySlug(category) }));
+  } catch {
+    // Sefaria unreachable at build time — fall back to the known top-level set
+    // rather than failing the whole export.
+    return CATEGORY_ORDER.map((category) => ({ category: categorySlug(category) }));
+  }
+}
+
+export const generateStaticParams = STATIC_EXPORT ? categoryParams : undefined;
 
 async function loadCategory(slug: string) {
   let books: FlatBook[];
