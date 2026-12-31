@@ -60,6 +60,10 @@ const nextConfig: NextConfig = STATIC_EXPORT
       trailingSlash: true,
       images: { unoptimized: true },
       pageExtensions: ["tsx"],
+      // ~800 pages prerender in parallel, each hitting Sefaria; two workers
+      // (with src/lib/sefaria.ts's per-process in-flight cap) stays under
+      // Sefaria's rate limit instead of collecting 429s.
+      experimental: { cpus: 2 },
       // No `headers()`: static hosts serve files, not responses we control here.
     }
   : {

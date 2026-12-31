@@ -69,14 +69,53 @@ export class SefariaUpstreamError extends Error {}
  * still throws exactly as before — only the last attempt's response/error is
  * ever surfaced to the caller.
  */
-async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
+/**
+ * Caps how many Sefaria requests are in flight at once.
+ *
+ * A static export prerenders ~800 pages in parallel build workers and every
+ * chapter page hits Sefaria; unbounded, that earns HTTP 429 and fails the whole
+ * build (seen on the first Cloudflare Pages export: /read/Numbers/18 → 429).
+ * The limit is per process, so build workers multiply it — keep it small.
+ */
+const MAX_INFLIGHT = Number(process.env.SEFARIA_MAX_INFLIGHT ?? 4);
+let inflight = 0;
+const waiting: (() => void)[] = [];
+
+async function withSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (inflight >= MAX_INFLIGHT) {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  }
+  inflight++;
+  try {
+    return await fn();
+  } finally {
+    inflight--;
+    waiting.shift()?.();
+  }
+}
+
+/** `Retry-After` is either delta-seconds or an HTTP date; both appear in the wild. */
+function retryAfterMs(res: Response): number | null {
+  const raw = res.headers.get("retry-after");
+  if (!raw) return null;
+  const seconds = Number(raw);
+  if (Number.isFinite(seconds)) return Math.max(0, seconds * 1000);
+  const date = Date.parse(raw);
+  return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
+}
+
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Promise<Response> {
   let lastError: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
-      const res = await fetch(url, init);
+      const res = await withSlot(() => fetch(url, init));
       const transientStatus = res.status === 429 || res.status >= 500;
       if (transientStatus && i < attempts - 1) {
-        await new Promise((r) => setTimeout(r, 300 * 2 ** i));
+        // A 429 means "you are going too fast" — back off in whole seconds and
+        // honour Retry-After instead of the 300ms used for socket errors.
+        const wait = retryAfterMs(res) ?? 1000 * 2 ** i;
+        await res.body?.cancel().catch(() => {});
+        await new Promise((r) => setTimeout(r, Math.min(wait, 15000)));
         continue;
       }
       return res;
