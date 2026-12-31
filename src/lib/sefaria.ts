@@ -78,6 +78,8 @@ export class SefariaUpstreamError extends Error {}
  * The limit is per process, so build workers multiply it — keep it small.
  */
 const MAX_INFLIGHT = Number(process.env.SEFARIA_MAX_INFLIGHT ?? 4);
+/** Abort budget per attempt, measured from the moment the request is sent. */
+const REQUEST_TIMEOUT_MS = 8000;
 let inflight = 0;
 const waiting: (() => void)[] = [];
 
@@ -108,7 +110,9 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Pro
   let lastError: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
-      const res = await withSlot(() => fetch(url, init));
+      const res = await withSlot(() =>
+        fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) }),
+      );
       const transientStatus = res.status === 429 || res.status >= 500;
       if (transientStatus && i < attempts - 1) {
         // A 429 means "you are going too fast" — back off in whole seconds and
@@ -130,10 +134,12 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Pro
 async function sefariaFetch<T>(path: string, revalidate = 60 * 60 * 6): Promise<T> {
   let res: Response;
   try {
+    // No `signal` here: the 8s abort must start when the request actually
+    // leaves the in-flight queue (see withSlot), otherwise a request that waits
+    // behind others aborts before it is ever sent.
     res = await fetchWithRetry(`${SEFARIA_BASE}${path}`, {
       next: { revalidate },
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
     });
   } catch (e) {
     throw new SefariaUpstreamError(`Network error fetching Sefaria ${path}: ${String(e)}`);
