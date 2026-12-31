@@ -23,25 +23,49 @@ const CSP = [
   "form-action 'self'",
 ].join("; ");
 
-const nextConfig: NextConfig = {
-  async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
-          },
-          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
-          { key: "Content-Security-Policy", value: CSP },
-        ],
-      },
-    ];
+export const SECURITY_HEADERS: { key: string; value: string }[] = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
-};
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Content-Security-Policy", value: CSP },
+];
+
+/**
+ * `STATIC_EXPORT=1` builds the site as plain HTML/JS for a static host
+ * (Cloudflare Pages / GitHub Pages) instead of the Node server on Vercel.
+ *
+ * What that changes:
+ * - `output: "export"` — no server at runtime, every page is rendered at build time.
+ * - `pageExtensions: ["tsx"]` — a static host has no functions, so every
+ *   `route.ts` handler (the six under `src/app/api/`) is excluded from the
+ *   route graph without deleting it: pages, layouts, metadata routes
+ *   (sitemap/robots/manifest) and OG images are all `.tsx` in this repo.
+ * - `headers()` cannot run without a server, so the identical security headers
+ *   ship as `public/_headers` (Cloudflare Pages) — see scripts/gen-static-headers.ts.
+ * - `trailingSlash` makes `/read/Genesis/1` resolve to `read/Genesis/1/index.html`
+ *   on hosts that only serve files.
+ *
+ * Unset (the default), the config is exactly the Vercel one.
+ */
+const STATIC_EXPORT = process.env.STATIC_EXPORT === "1";
+
+const nextConfig: NextConfig = STATIC_EXPORT
+  ? {
+      output: "export",
+      trailingSlash: true,
+      images: { unoptimized: true },
+      pageExtensions: ["tsx"],
+      // No `headers()`: static hosts serve files, not responses we control here.
+    }
+  : {
+      async headers() {
+        return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
+      },
+    };
 
 export default nextConfig;

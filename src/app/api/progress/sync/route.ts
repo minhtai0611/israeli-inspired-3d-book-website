@@ -2,7 +2,7 @@
 // localStorage-based reading state (src/lib/reader-storage.ts) into
 // reading_progress (current position, upserted) and reading_history (append
 // log), keyed by the anonymous client id from src/lib/client-id.ts.
-import { db } from "@/db";
+import { requireDb } from "@/db";
 import { readingHistory, readingProgress } from "@/db/schema";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +44,7 @@ export async function POST(request: Request) {
   const { clientId, bookTitle, chapterRef } = body;
 
   try {
+    const db = requireDb();
     await db
       .insert(readingProgress)
       .values({ clientId, book: bookTitle, chapter: chapterRef })

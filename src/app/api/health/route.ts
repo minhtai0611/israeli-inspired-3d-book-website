@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { requireDb } from "@/db";
 import { books, syncRuns } from "@/db/schema";
 import { desc, eq, sql } from "drizzle-orm";
 
@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
+    const db = requireDb();
     await db.execute(sql`select 1`);
     const [lastRun] = await db
       .select({ finishedAt: syncRuns.finishedAt, booksCount: syncRuns.booksCount })

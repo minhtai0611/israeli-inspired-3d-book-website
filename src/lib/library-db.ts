@@ -8,7 +8,7 @@
 // (isReadable = true) — the point of this table is to stop listing books
 // that don't actually resolve to content on the primary read path.
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { requireDb } from "@/db";
 import { books } from "@/db/schema";
 import type { FlatBook } from "@/lib/library";
 
@@ -22,6 +22,7 @@ function toFlatBook(row: typeof books.$inferSelect): FlatBook {
 }
 
 export async function getReadableBooksFromDb(): Promise<FlatBook[]> {
-  const rows = await db.select().from(books).where(eq(books.isReadable, true));
+  // Throws when DATABASE_URL is unset; callers fall back to the live Sefaria index.
+  const rows = await requireDb().select().from(books).where(eq(books.isReadable, true));
   return rows.map(toFlatBook);
 }

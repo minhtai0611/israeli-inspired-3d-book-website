@@ -28,4 +28,4 @@ main()
     console.error("sync-sefaria-index failed:", err);
     process.exitCode = 1;
   })
-  .finally(() => pool.end());
+  .finally(() => pool?.end());

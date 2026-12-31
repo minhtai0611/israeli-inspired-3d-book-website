@@ -130,7 +130,8 @@ export async function getIndex(): Promise<IndexNode[]> {
  */
 export async function getText(ref: string): Promise<SefariaText> {
   try {
-    const { db } = await import("@/db");
+    const { requireDb } = await import("@/db");
+    const db = requireDb();
     const { chapterTextCache } = await import("@/db/schema");
     const [cached] = await db
       .select({ content: chapterTextCache.content, fetchedAt: chapterTextCache.fetchedAt })
@@ -148,7 +149,8 @@ export async function getText(ref: string): Promise<SefariaText> {
   const data = await sefariaFetch<SefariaText>(`/texts/${encoded}?context=0&commentary=0`, 60 * 60 * 12);
 
   try {
-    const { db } = await import("@/db");
+    const { requireDb } = await import("@/db");
+    const db = requireDb();
     const { chapterTextCache } = await import("@/db/schema");
     await db
       .insert(chapterTextCache)
@@ -415,7 +417,8 @@ const AUDIO_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
  */
 export async function getAudioCantillation(ref: string): Promise<AudioCantillationClip[]> {
   try {
-    const { db } = await import("@/db");
+    const { requireDb } = await import("@/db");
+    const db = requireDb();
     const { audioCantillationCache } = await import("@/db/schema");
     const [cached] = await db
       .select({ clips: audioCantillationCache.clips, fetchedAt: audioCantillationCache.fetchedAt })
@@ -437,7 +440,8 @@ export async function getAudioCantillation(ref: string): Promise<AudioCantillati
   const clips = data.media ?? [];
 
   try {
-    const { db } = await import("@/db");
+    const { requireDb } = await import("@/db");
+    const db = requireDb();
     const { audioCantillationCache } = await import("@/db/schema");
     await db
       .insert(audioCantillationCache)

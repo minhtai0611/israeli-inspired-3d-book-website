@@ -11,7 +11,7 @@
 // isReadable/sectionCount/verifiedAt on conflict — those stay whatever the
 // last full sync computed; a lightweight run must never wipe verified data.
 import { eq } from "drizzle-orm";
-import { db } from "@/db";
+import { requireDb } from "@/db";
 import { books, bookAliases, categories, syncRuns } from "@/db/schema";
 import { getBookIndex, getIndex, getText } from "@/lib/sefaria";
 import { CATEGORY_ORDER, flattenBooks, groupByCategory, type FlatBook } from "@/lib/library";
@@ -67,6 +67,7 @@ async function verifyReadability(title: string): Promise<Verification> {
 }
 
 async function upsertCategories(grouped: Map<string, FlatBook[]>): Promise<void> {
+  const db = requireDb();
   for (const key of grouped.keys()) {
     const meta = viCategory(key);
     const order = CATEGORY_ORDER.indexOf(key);
@@ -89,11 +90,12 @@ async function upsertCategories(grouped: Map<string, FlatBook[]>): Promise<void>
 
 async function upsertBookAlias(bookId: number, alias: string | undefined): Promise<void> {
   if (!alias) return;
-  await db.insert(bookAliases).values({ bookId, alias }).onConflictDoNothing();
+  await requireDb().insert(bookAliases).values({ bookId, alias }).onConflictDoNothing();
 }
 
 /** Metadata only — no Sefaria calls beyond the one getIndex(). Safe for a cron function's duration limit. */
 async function upsertBookMetadata(b: FlatBook): Promise<void> {
+  const db = requireDb();
   const categoryKey = b.categoryPath[0] ?? "Reference";
   const vi = viBook(b.title);
   const [row] = await db
@@ -116,6 +118,7 @@ async function upsertBookMetadata(b: FlatBook): Promise<void> {
 
 /** Metadata + a live Sefaria readability check per book. Slow — unbounded CLI use only. */
 async function upsertBookWithVerification(b: FlatBook): Promise<boolean> {
+  const db = requireDb();
   const categoryKey = b.categoryPath[0] ?? "Reference";
   const vi = viBook(b.title);
   const verification = await verifyReadability(b.title);
@@ -158,6 +161,7 @@ async function upsertBookWithVerification(b: FlatBook): Promise<boolean> {
 }
 
 async function withSyncRun<T extends { synced: number }>(run: () => Promise<T>): Promise<T> {
+  const db = requireDb();
   const [syncRun] = await db.insert(syncRuns).values({ status: "running" }).returning({ id: syncRuns.id });
   try {
     const result = await run();
