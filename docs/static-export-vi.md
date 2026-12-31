@@ -1,6 +1,6 @@
 # Phương án A — Static export → Cloudflare Pages
 
-> Trạng thái: **build đã xanh trên CI** (`.github/workflows/static-export.yml`, run 52947939817): **2.899 file / 415 trang HTML / 382 trang `/read` / 112 MB**, artifact `static-out` được upload. Bước deploy lên Cloudflare Pages chỉ còn thiếu 2 secret của bạn.
+> Trạng thái: **build đã xanh trên CI** (`.github/workflows/static-export.yml`, run 52950312466): **2.899 file / 415 trang HTML / 382 trang `/read` / 124 MB**, artifact `static-out` được upload. Bản build thường (kiểu Vercel) cũng đã xanh lại trong cùng commit (`.github/workflows/ci.yml`, bước *Build* — chỉ còn bước `npm audit` đỏ vì CVE có sẵn trong `sharp`/`source-map-js`, không liên quan thay đổi này). Bước deploy lên Cloudflare Pages chỉ còn thiếu 2 secret của bạn.
 >
 > Đối chiếu giới hạn Cloudflare Pages: 20.000 file (dùng 14%), 25 MiB/file ✅, 500 build/tháng ✅.
 

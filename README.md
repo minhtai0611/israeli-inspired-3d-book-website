@@ -30,6 +30,16 @@ served as-is from Sefaria.
 - Dynamic OG images, sitemaps, and structured data for search and social sharing
 - Security headers (CSP, HSTS, X-Frame-Options) on every response
 
+## Hosting
+
+- **Vercel** (default) — `npm run build`, ISR + Functions.
+- **Static export → Cloudflare Pages** — `STATIC_EXPORT=1 npm run build:static`; unlimited
+  static bandwidth, but only prerendered pages exist. See [`docs/static-export-vi.md`](docs/static-export-vi.md).
+- **Self-host full-stack** (Oracle Always Free / any VPS) — `deploy/`, keeps every feature.
+  See [`docs/self-hosting-vi.md`](docs/self-hosting-vi.md).
+
+A comparison of free tiers for this stack is in [`docs/hosting-alternatives-vi.md`](docs/hosting-alternatives-vi.md).
+
 ## Tech stack
 
 | Layer | Choice |
