@@ -1,7 +1,7 @@
 name: CI
 on:
   workflow_dispatch: # run on any branch without opening a PR
-  push: { branches: [master, "fix/**", "feat/**"] }
+  push: { branches: [master, "fix/**", "feat/**", "arena/**"] }
   pull_request: { branches: [master] }
 
 jobs:
