@@ -18,10 +18,13 @@ jobs:
         run: npm run typecheck
       - name: Unit tests
         run: npm run test:cov
-      - name: Security audit (production deps, block HIGH+)
-        run: npm audit --omit=dev --audit-level=high
+      # Build before the audit on purpose: a new CVE in a transitive dependency
+      # lands without warning, and when the audit ran first it skipped the build
+      # entirely — a real build break would have gone unnoticed.
       - name: Build
         run: npm run build
         env:
           DATABASE_URL: postgresql://user:pass@localhost:5432/db
           NEXT_PUBLIC_SITE_URL: https://example.com
+      - name: Security audit (production deps, block HIGH+)
+        run: npm audit --omit=dev --audit-level=high
