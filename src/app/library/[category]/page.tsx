@@ -12,6 +12,7 @@ import {
   type FlatBook,
 } from "@/lib/library";
 import { getReadableBooksFromDb } from "@/lib/library-db";
+import { STATIC_EXPORT } from "@/lib/build-mode";
 
 export const revalidate = 86400;
 
@@ -39,7 +40,9 @@ async function loadCategory(slug: string) {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { category: slug } = await params;
-  const { q, sort, page } = await searchParams;
+  // Filters/sort/pagination live in the query string, which a static export
+  // cannot read at request time; the static build renders the full list instead.
+  const { q, sort, page } = STATIC_EXPORT ? {} : await searchParams;
   let category: string | undefined;
   try {
     ({ category } = await loadCategory(slug));
@@ -61,7 +64,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 
 export default async function CategoryPage({ params, searchParams }: Props) {
   const { category: slug } = await params;
-  const { q = "", sort, page = "1" } = await searchParams;
+  // See generateMetadata: query params are dynamic APIs and are skipped in a
+  // static export, so the whole list renders on one page there.
+  const { q = "", sort, page = "1" } = STATIC_EXPORT ? {} : await searchParams;
 
   let category: string | undefined;
   let list: FlatBook[] = [];
@@ -88,9 +93,10 @@ export default async function CategoryPage({ params, searchParams }: Props) {
     );
   }
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageSize = STATIC_EXPORT ? Math.max(filtered.length, 1) : PAGE_SIZE;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(Math.max(1, Number(page) || 1), totalPages);
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const buildHref = (overrides: { sort?: string; page?: number }) => {
     const qs = new URLSearchParams();

@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:static": "tsx scripts/gen-static-headers.ts && next build",
+    "build:static": "tsx scripts/gen-static-headers.ts && tsx scripts/build-search-index.ts && next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",

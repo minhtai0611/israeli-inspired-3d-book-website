@@ -8,12 +8,16 @@ import { categorySlug } from "@/lib/library";
 import { POPULAR_BOOKS } from "@/lib/popular-books";
 import { SITE_URL } from "@/lib/site";
 import { GlossaryText } from "@/components/GlossaryText";
+import { STATIC_EXPORT } from "@/lib/build-mode";
 
 export const revalidate = 43200;
 // Everything outside POPULAR_BOOKS still renders on-demand and is cached
 // after its first request (ISR) — this only pins the highest-traffic titles
 // to build time so they're served from the CDN immediately.
-export const dynamicParams = true;
+// A static export has no server to render an unknown book on demand, so every
+// book must be known at build time (`dynamicParams: true` + `output: "export"` is a
+// hard build error). Vercel keeps the ISR on-demand behaviour.
+export const dynamicParams = !STATIC_EXPORT;
 
 export async function generateStaticParams() {
   // Next.js expects the raw (decoded) segment value here, not a pre-encoded

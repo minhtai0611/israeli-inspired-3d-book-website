@@ -7,6 +7,7 @@ import { ReaderView } from "@/components/reader/ReaderView";
 import { buildRef, isRefRefinement, segmentFromRef } from "@/lib/schema-resolver";
 import { POPULAR_BOOKS } from "@/lib/popular-books";
 import { SITE_URL } from "@/lib/site";
+import { STATIC_EXPORT } from "@/lib/build-mode";
 
 /**
  * Sefaria's own `data.sectionNames[0]` would give the precise unit name, but
@@ -26,7 +27,9 @@ export const revalidate = 43200;
 // request (ISR) — this only pins the Torah + Psalms + five Megillot + Pirkei
 // Avot (all plain integer chapters, verified against the live API) to build
 // time, matching src/app/book/[book]/page.tsx's own generateStaticParams.
-export const dynamicParams = true;
+// See src/app/book/[book]/page.tsx — on-demand rendering cannot exist in a
+// static export, so only the prerendered chapters are addressable there.
+export const dynamicParams = !STATIC_EXPORT;
 
 export async function generateStaticParams() {
   // Next.js expects the raw (decoded) segment value here, not a pre-encoded

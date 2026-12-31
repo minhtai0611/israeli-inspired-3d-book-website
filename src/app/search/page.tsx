@@ -6,12 +6,23 @@ import { flattenBooks, searchBooks } from "@/lib/library";
 import { getReadableBooksFromDb } from "@/lib/library-db";
 import { SearchForm } from "@/components/SearchForm";
 import { segmentFromRef } from "@/lib/schema-resolver";
+import { STATIC_EXPORT } from "@/lib/build-mode";
+import { StaticBookSearch } from "@/components/search/StaticBookSearch";
 
 export const revalidate = 86400;
 
 type Props = { searchParams: Promise<{ q?: string; mode?: string; page?: string }> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  // `await searchParams` is a dynamic API: a static export must not touch it.
+  if (STATIC_EXPORT) {
+    return {
+      title: "Tìm kiếm sách",
+      description: "Tìm sách trong thư viện Sifria theo tên tiếng Anh, tiếng Hebrew, hoặc tên tiếng Việt.",
+      alternates: { canonical: "/search" },
+      robots: { index: false, follow: true },
+    };
+  }
   const { q } = await searchParams;
   return {
     title: q ? `Tìm “${q}”` : "Tìm kiếm sách",
@@ -75,7 +86,37 @@ async function resolveVerseCards(hits: VerseSearchHit[]): Promise<VerseResultCar
   return settled.filter((c): c is VerseResultCard => c !== null);
 }
 
+/**
+ * STATIC_EXPORT shell for /search. The query string is read in the browser by
+ * StaticBookSearch, because a static host cannot read searchParams per request.
+ */
+function StaticSearchPage() {
+  return (
+    <div className="mx-auto max-w-5xl px-4 pb-24 pt-14 sm:px-6 lg:px-10">
+      <div className="mb-10 rise">
+        <p className="text-xs uppercase tracking-[0.3em] text-[#d4af37]">Sifria · Tìm kiếm</p>
+        <h1 className="mt-2 font-display text-4xl sm:text-5xl">
+          Tìm <span className="text-gradient-gold">tên sách</span>
+        </h1>
+        <p className="mt-3 max-w-2xl font-serif text-lg text-parchment/70">
+          Gõ tên sách bằng tiếng Anh, tiếng Hebrew, hoặc tên tiếng Việt — ví dụ “Genesis”, “Psalms”, hoặc
+          “Thi Thiên”.
+        </p>
+      </div>
+      <SearchForm />
+      <div className="mt-10">
+        <StaticBookSearch />
+      </div>
+      <p className="mt-10 text-center text-xs text-parchment/55">
+        Bản tĩnh: tìm theo tên sách chạy ngay trong trình duyệt. Tìm toàn văn trong từng câu Kinh văn cần
+        bản có máy chủ (Sefaria không mở CORS cho trình duyệt gọi trực tiếp).
+      </p>
+    </div>
+  );
+}
+
 export default async function SearchPage({ searchParams }: Props) {
+  if (STATIC_EXPORT) return <StaticSearchPage />;
   const { q = "", mode: rawMode, page: rawPage } = await searchParams;
   const trimmed = q.trim();
   const mode = rawMode === "verse" ? "verse" : "title";
