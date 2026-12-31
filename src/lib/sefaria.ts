@@ -106,7 +106,7 @@ function retryAfterMs(res: Response): number | null {
   return Number.isNaN(date) ? null : Math.max(0, date - Date.now());
 }
 
-async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Promise<Response> {
+async function fetchWithRetry(url: string, init: RequestInit, attempts = 8): Promise<Response> {
   let lastError: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
@@ -119,7 +119,10 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 5): Pro
         // honour Retry-After instead of the 300ms used for socket errors.
         const wait = retryAfterMs(res) ?? 1000 * 2 ** i;
         await res.body?.cancel().catch(() => {});
-        await new Promise((r) => setTimeout(r, Math.min(wait, 15000)));
+        // Jitter: build workers retry the same instant otherwise, and a shared
+        // CI runner IP that Sefaria is already throttling needs the spread.
+        const jitter = Math.random() * 500;
+        await new Promise((r) => setTimeout(r, Math.min(wait, 30000) + jitter));
         continue;
       }
       return res;

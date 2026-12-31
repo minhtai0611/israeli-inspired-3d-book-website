@@ -32,7 +32,7 @@ jobs:
           tail -n 40 /tmp/build.log
           if [ "$status" -ne 0 ]; then
             # Annotations are readable from the API; job logs are not always.
-            err=$(grep -n -B 2 -A 12 -m 3 -E "^\s*(Error|Build error|Failed|⨯)" /tmp/build.log | head -c 6000 | tr '\n' '\001')
+            err=$(tail -n 80 /tmp/build.log | head -c 6000 | tr '\n' '\001')
             echo "::error title=build::$(printf '%s' "$err" | tr '\001' '\036')"
             exit "$status"
           fi
