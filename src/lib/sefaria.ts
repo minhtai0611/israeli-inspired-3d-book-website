@@ -77,7 +77,7 @@ export class SefariaUpstreamError extends Error {}
  * build (seen on the first Cloudflare Pages export: /read/Numbers/18 → 429).
  * The limit is per process, so build workers multiply it — keep it small.
  */
-const MAX_INFLIGHT = Number(process.env.SEFARIA_MAX_INFLIGHT ?? 4);
+const MAX_INFLIGHT = Number(process.env.SEFARIA_MAX_INFLIGHT ?? 3);
 /** Abort budget per attempt, measured from the moment the request is sent. */
 const REQUEST_TIMEOUT_MS = 8000;
 let inflight = 0;

@@ -61,20 +61,24 @@ const STATIC_EXPORT = process.env.STATIC_EXPORT === "1";
  */
 const BUILD_STANDALONE = process.env.BUILD_STANDALONE === "1";
 
+// ~400-800 pages prerender in parallel at build time and every one of them
+// calls Sefaria; two workers (times src/lib/sefaria.ts's per-process in-flight
+// cap) stays under Sefaria's rate limit. Three workers earned HTTP 429 and
+// failed the whole build, on both the static export and the Vercel build.
+const BUILD_WORKERS = 2;
+
 const nextConfig: NextConfig = STATIC_EXPORT
   ? {
+      experimental: { cpus: BUILD_WORKERS },
       output: "export",
       trailingSlash: true,
       images: { unoptimized: true },
       pageExtensions: ["tsx"],
-      // ~800 pages prerender in parallel, each hitting Sefaria; two workers
-      // (with src/lib/sefaria.ts's per-process in-flight cap) stays under
-      // Sefaria's rate limit instead of collecting 429s.
-      experimental: { cpus: 2 },
       // No `headers()`: static hosts serve files, not responses we control here.
     }
   : {
       ...(BUILD_STANDALONE ? { output: "standalone" as const } : {}),
+      experimental: { cpus: BUILD_WORKERS },
       async headers() {
         return [{ source: "/(.*)", headers: SECURITY_HEADERS }];
       },
