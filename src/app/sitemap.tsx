@@ -5,6 +5,12 @@ import { getIndex } from "@/lib/sefaria";
 import { categorySlug, flattenBooks, groupByCategory } from "@/lib/library";
 import { POPULAR_BOOKS } from "@/lib/popular-books";
 
+// `output: "export"` (STATIC_EXPORT=1) has no server, so metadata routes must
+// opt into being computed once at build time — Next errors out otherwise
+// ("export const dynamic ... not configured ... with output: export").
+export const dynamic = "force-static";
+
+
 const BASE = SITE_URL;
 // Google's own limit is 50,000 URLs/sitemap; kept well under that so each
 // chunk stays small and fast to regenerate independently.

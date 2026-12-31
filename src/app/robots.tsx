@@ -2,6 +2,12 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { generateSitemaps } from "./sitemap";
 
+// `output: "export"` (STATIC_EXPORT=1) has no server, so metadata routes must
+// opt into being computed once at build time — Next errors out otherwise
+// ("export const dynamic ... not configured ... with output: export").
+export const dynamic = "force-static";
+
+
 export default async function robots(): Promise<MetadataRoute.Robots> {
   // `generateSitemaps` splits the catalog into /sitemap/0.xml, /sitemap/1.xml,
   // etc. — there is no single /sitemap.xml once it's used (verified against
