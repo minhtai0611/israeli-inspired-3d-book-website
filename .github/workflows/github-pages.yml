@@ -1,0 +1,66 @@
+name: GitHub Pages
+
+# Deploys the static export to GitHub Pages using the built-in GITHUB_TOKEN —
+# no repository secrets required, unlike the Cloudflare Pages workflow.
+#
+# URL: https://minhtai0611.github.io/israeli-inspired-3d-book-website/
+# A project site lives under /<repo>, so the export is built with
+# NEXT_PUBLIC_BASE_PATH; the same knob is empty on Cloudflare Pages/Vercel.
+#
+# Limits vs Cloudflare Pages: ~1 GB site, soft 100 GB/month bandwidth (GitHub
+# can email you to slow down rather than cut the site off), static only.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, "arena/**"]
+
+concurrency:
+  group: github-pages-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      STATIC_EXPORT: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: "22", cache: npm }
+
+      - run: npx npm@10 ci
+
+      - name: Build static export
+        env:
+          # /<repo> for a project site; empty for a user site or custom domain.
+          NEXT_PUBLIC_BASE_PATH: /israeli-inspired-3d-book-website
+          NEXT_PUBLIC_SITE_URL: https://minhtai0611.github.io/israeli-inspired-3d-book-website
+        run: npm run build:static
+
+      - name: Summary
+        run: |
+          files=$(find out -type f | wc -l)
+          html=$(find out -name '*.html' | wc -l)
+          echo "::notice title=github pages export::$files files, $html HTML pages, $(du -sh out | cut -f1)"
+
+      # enablement: true lets the workflow switch Pages on by itself the first
+      # time, so no manual repo-settings step is needed.
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

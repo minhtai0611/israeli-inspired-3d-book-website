@@ -1,4 +1,7 @@
 // Plain GET form to /search — works with JS disabled, no client component needed.
+// A raw `action` is not rewritten by Next's basePath, so it is prefixed here
+// (static builds on a GitHub Pages project site live under /<repo>).
+import { withBasePath } from "@/lib/build-mode";
 export function SearchForm({
   defaultValue = "",
   compact = false,
@@ -11,7 +14,7 @@ export function SearchForm({
   return (
     <form
       role="search"
-      action="/search"
+      action={withBasePath("/search")}
       method="get"
       className={compact ? "flex items-center gap-2" : "flex flex-wrap items-center gap-3"}
     >

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { withBasePath } from "@/lib/build-mode";
 
 // `output: "export"` (STATIC_EXPORT=1) has no server, so metadata routes must
 // opt into being computed once at build time — Next errors out otherwise
@@ -12,7 +13,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Sifria",
     description:
       "Thư viện đọc sách Israel với giao diện tiếng Việt: Torah, Talmud, Kabbalah…",
-    start_url: "/",
+    start_url: withBasePath("/"),
     display: "standalone",
     background_color: "#0b1220",
     theme_color: "#d4af37",

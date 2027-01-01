@@ -67,11 +67,17 @@ const BUILD_STANDALONE = process.env.BUILD_STANDALONE === "1";
 // failed the whole build, on both the static export and the Vercel build.
 const BUILD_WORKERS = 2;
 
+// GitHub Pages serves a project site under /<repo>, so the static export has to
+// be built with a basePath; Cloudflare Pages and Vercel serve from the root and
+// leave this unset.
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || undefined;
+
 const nextConfig: NextConfig = STATIC_EXPORT
   ? {
       experimental: { cpus: BUILD_WORKERS },
       output: "export",
       trailingSlash: true,
+      ...(BASE_PATH ? { basePath: BASE_PATH } : {}),
       images: { unoptimized: true },
       pageExtensions: ["tsx"],
       // No `headers()`: static hosts serve files, not responses we control here.
