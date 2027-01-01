@@ -52,15 +52,29 @@ jobs:
           html=$(find out -name '*.html' | wc -l)
           echo "::notice title=github pages export::$files files, $html HTML pages, $(du -sh out | cut -f1)"
 
-      # enablement: true lets the workflow switch Pages on by itself the first
-      # time, so no manual repo-settings step is needed.
+      # Creating the Pages site needs repository admin, which a workflow's
+      # GITHUB_TOKEN is not — so if Pages is still off, say exactly what to
+      # click and stop instead of failing the run.
+      - name: Is GitHub Pages enabled?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=GitHub Pages is off::Open ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/settings/pages and set Source = GitHub Actions, then re-run this workflow."
+          fi
+
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
+        if: steps.pages.outputs.enabled == 'true'
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.enabled == 'true'
         with:
           path: out
 
       - id: deployment
+        if: steps.pages.outputs.enabled == 'true'
         uses: actions/deploy-pages@v4

@@ -31,6 +31,19 @@ Trên CI (khuyến nghị — không cần Node/mạng ở máy bạn):
 
 Workflow tự động: build → báo số trang → upload artifact → deploy (chỉ khi có secret).
 
+### Cách 1b — GitHub Pages, **không cần token/secret nào**
+
+Repo này đã public nên GitHub Pages là đường miễn phí thứ hai (soft 100 GB/tháng, chậm hơn Cloudflare nhưng không cần credential):
+
+1. Mở <https://github.com/minhtai0611/israeli-inspired-3d-book-website/settings/pages>
+2. **Build and deployment → Source: GitHub Actions** (chỉ cần chọn 1 lần)
+3. Workflow `.github/workflows/github-pages.yml` sẽ tự build + deploy mỗi lần push.
+   URL: `https://minhtai0611.github.io/israeli-inspired-3d-book-website/`
+
+Khác biệt kỹ thuật so với Cloudflare Pages: Pages phục vụ ở **đường dẫn con** `/israeli-inspired-3d-book-website`, nên bản export được build với `NEXT_PUBLIC_BASE_PATH=/israeli-inspired-3d-book-website` (→ `basePath` trong `next.config.ts`). Next tự thêm tiền tố cho `next/link`/asset; ba chỗ là HTML thô được xử lý tay bằng `withBasePath()`: `SearchForm` (`action`), web manifest (`start_url`), và metadata icon.
+
+> Việc **bật** Pages phải do người có quyền admin làm trong Settings — `GITHUB_TOKEN` của workflow không tạo được Pages site (`Resource not accessible by integration`). Workflow có bước kiểm tra nên nếu chưa bật nó chỉ cảnh báo, không báo đỏ.
+
 ## 2. Cái gì chạy được, cái gì mất
 
 | Tính năng | Trên bản static | Ghi chú |
