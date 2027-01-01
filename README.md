@@ -37,6 +37,7 @@ served as-is from Sefaria.
   static bandwidth, but only prerendered pages exist. See [`docs/static-export-vi.md`](docs/static-export-vi.md).
 - **Self-host full-stack** (Oracle Always Free / any VPS) — `deploy/`, keeps every feature.
   See [`docs/self-hosting-vi.md`](docs/self-hosting-vi.md).
+  Cloudflare token/secrets walkthrough: [`docs/cloudflare-setup-vi.md`](docs/cloudflare-setup-vi.md).
 
 A comparison of free tiers for this stack is in [`docs/hosting-alternatives-vi.md`](docs/hosting-alternatives-vi.md).
 

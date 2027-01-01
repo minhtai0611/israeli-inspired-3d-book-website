@@ -22,7 +22,7 @@ Trên CI (khuyến nghị — không cần Node/mạng ở máy bạn):
 1. Tạo tài khoản Cloudflare (free) → **Workers & Pages** → **Create** → **Pages** → *Direct Upload* → đặt tên project `sifria`.
 2. Tạo API token: **My Profile → API Tokens → Create Token** → template **Edit Cloudflare Workers** (hoặc "Cloudflare Pages — Edit").
 3. Lấy **Account ID** ở trang *Workers & Pages* (cột phải).
-4. Thêm secret cho repo:
+4. Thêm secret cho repo (hướng dẫn chi tiết từng bước, có ảnh đường đi trong dashboard: [`docs/cloudflare-setup-vi.md`](./cloudflare-setup-vi.md)):
    ```bash
    gh secret set CLOUDFLARE_API_TOKEN
    gh secret set CLOUDFLARE_ACCOUNT_ID
