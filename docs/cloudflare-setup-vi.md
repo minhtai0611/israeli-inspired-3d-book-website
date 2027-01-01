@@ -33,7 +33,11 @@ Khi nào muốn tự động hoá thì làm tiếp mục 1–4.
 
 1. Vào <https://dash.cloudflare.com> → đăng nhập (tạo tài khoản free nếu chưa có).
 2. Menu trái → **Workers & Pages** → **Create** → tab **Pages** → **Upload assets** (Direct Upload).
-3. Đặt tên project: **`sifria`** (phải khớp biến `CF_PAGES_PROJECT` trong workflow; nếu tên đã bị chiếm, dùng tên khác và sửa `CF_PAGES_PROJECT` trong `.github/workflows/static-export.yml`).
+3. Đặt tên project: **`sifria`** — nếu Cloudflare báo tên đã bị dùng (tên `*.pages.dev` là duy nhất toàn cầu), đặt tên khác rồi khai báo biến repo:
+   ```bash
+   gh variable set CF_PAGES_PROJECT --body sifria-israel
+   ```
+   Workflow có bước *Ensure the Pages project exists* nên bạn cũng có thể **bỏ hẳn** bước tạo project thủ công này — nó sẽ tự tạo ở lần chạy đầu.
 4. **Create project** → bỏ qua bước upload file (workflow sẽ upload hộ) → **Close**.
 5. Nếu bạn đã chạy mục 0 thì project đã tồn tại, bỏ qua bước này.
 
@@ -52,6 +56,12 @@ npx wrangler@4 whoami        # in ra Account ID + email + quyền của token
 ## 3. Tạo API token
 
 Giao diện Cloudflare đã đổi (11/2026). Đường đi hiện tại:
+
+> **Nếu bạn thấy một danh sách kiểu "Edit Cloudflare Workers — 13 permissions / Read all resources — 179 permissions / …"**: đó là **bước chọn template**, không phải "Policies". Bấm **Edit Cloudflare Workers** — template này **đã bao gồm `Cloudflare Pages: Edit`** — rồi **Continue to summary** → **Create token** là xong. Bỏ qua phần Policies bên dưới.
+>
+> **Nếu bạn muốn token tối thiểu (chỉ Pages)**: ở bước đó chọn **Start from scratch** (hoặc "Create custom token"), rồi ở dòng policy bấm ô **Choose a permission** → gõ `Pages` vào ô tìm kiếm → **tick** dòng **Cloudflare Pages → Edit**. Dòng chữ đỏ *"Choose a permission"* chỉ có nghĩa là bạn **chưa tick** quyền nào, không phải lỗi hệ thống.
+
+Chi tiết đầy đủ (nếu dashboard của bạn hiện dạng policy):
 
 1. <https://dash.cloudflare.com> → góc trên phải bấm avatar → **User settings** (hoặc *My Profile*) → **API credentials** → tab **API tokens**.
 2. Bấm **Create token**.
@@ -77,7 +87,7 @@ Tại thư mục repo, chạy (dán token khi được hỏi — **đừng** dù
 ```bash
 gh auth status                                        # phải là minhtai0611
 gh secret set CLOUDFLARE_API_TOKEN                    # dán token ở mục 3
-gh secret set CLOUDFLARE_ACCOUNT_ID                   # dán ID ở mục 2
+gh secret set CLOUDFLARE_ACCOUNT_ID --body "0226e6a2a296cff17beb63f2b0de0248"   # account ID của bạn
 gh secret list                                        # kiểm tra: thấy đủ 2 dòng
 ```
 
