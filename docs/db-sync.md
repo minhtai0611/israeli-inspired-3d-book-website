@@ -41,15 +41,13 @@ pages.
 
 - **`runMetadataOnlySync`** — title/category/Vietnamese-name fields only, one `getIndex()` fetch,
   no per-book Sefaria calls. Finishes in seconds regardless of catalog size. This is what
-  `/api/cron/sync` runs weekly (see `vercel.json`) — it deliberately does **not** touch
+  `/api/cron/sync` runs weekly (see `.github/workflows/catalog-sync.yml`) — it deliberately does **not** touch
   `address_type`/`first_valid_ref`/`is_readable`/`section_count`/`verified_at` on conflict, so a
   routine metadata refresh never wipes out the more expensive verification data.
 - **`runFullCatalogSync`** — everything above, plus a live readability check per book via
   `resolveStructure`/`findFirstReadableRef` (the same logic `BookPage` uses for "Đọc từ đầu").
   This is 1-20+ Sefaria API calls per book across 6,598 books — tens of minutes — which does not
-  fit in a Vercel Function's execution window (300s on Hobby; up to 800s, or 1800s with explicit
-  extended-duration config, on Pro/Enterprise — verified against Vercel's docs 2026-07-26). CLI
-  only: `npm run sync:sefaria` (`scripts/sync-sefaria-index.ts`).
+  fit within a serverless function's execution window. CLI only: `npm run sync:sefaria` (`scripts/sync-sefaria-index.ts`).
 
 ## Running the full sync
 
@@ -65,12 +63,13 @@ npm run sync:sefaria
 
 ## Weekly cron re-sync
 
-`vercel.json` schedules `GET /api/cron/sync` for Monday 03:00 UTC. Requires a `CRON_SECRET`
-environment variable set in the Vercel project — Vercel automatically sends it as
-`Authorization: Bearer <CRON_SECRET>` on every invocation; the route rejects any request without
-a matching header. Cron delivery is best-effort (Vercel does not retry failures, and can
-occasionally invoke more than once) — the upserts here are idempotent, so a duplicate or missed
-weekly run is safe either way.
+`.github/workflows/catalog-sync.yml` schedules `GET /api/cron/sync` for Monday 03:00 UTC and can
+also be started manually from GitHub Actions. Configure an Actions secret named `CRON_SECRET` and
+an Actions variable named `SITE_URL` (the production HTTPS origin). Configure the same
+`CRON_SECRET` as a Netlify environment variable. The workflow sends
+`Authorization: Bearer <CRON_SECRET>`; the route rejects requests without a matching header. GitHub
+scheduled workflows are best-effort and may be delayed; the database upserts are idempotent, so a
+duplicate run is safe.
 
 ## `/api/health`
 

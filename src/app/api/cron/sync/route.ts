@@ -1,7 +1,6 @@
-// Weekly Vercel Cron target (see vercel.json) — runs the FAST metadata-only
-// sync (title/category/name fields, no per-book Sefaria verification calls),
-// so it finishes well within a Vercel Function's duration limit regardless of
-// catalog size. The slow, per-book readability verification
+// Weekly catalog refresh target called by .github/workflows/catalog-sync.yml.
+// Runs the FAST metadata-only sync (title/category/name fields, no per-book
+// Sefaria verification calls). The slow, per-book readability verification
 // (runFullCatalogSync) is CLI-only — see scripts/sync-sefaria-index.ts and
 // src/lib/sync-catalog.ts for why.
 import { runMetadataOnlySync } from "@/lib/sync-catalog";

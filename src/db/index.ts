@@ -12,7 +12,7 @@ const globalForDb = globalThis as typeof globalThis & {
 };
 
 // DATABASE_URL must be Neon's pooled connection string (-pooler host, PgBouncer on 6543),
-// not the direct one — each Vercel Function invocation can spin up its own pool, and direct
+// not the direct one — each serverless invocation can spin up its own pool, and direct
 // connections exhaust Neon's max_connections under concurrent load. See Neon's connection
 // pooling docs (serverless functions = many short-lived connections → use the pooled endpoint).
 // `max` is kept low because that limit applies per pool instance, i.e. per warm serverless

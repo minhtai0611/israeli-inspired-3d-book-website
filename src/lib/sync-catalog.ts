@@ -1,9 +1,8 @@
 // Shared sync logic used by both scripts/sync-sefaria-index.ts (CLI, unbounded
-// time) and src/app/api/cron/sync/route.ts (Vercel Function, hard execution
-// limit — 300s on Hobby, up to 800s/1800s-with-extended-config on Pro/
-// Enterprise; verified against Vercel's docs 2026-07-26). A full catalog
+// time) and src/app/api/cron/sync/route.ts (serverless function with a hard
+// execution limit). A full catalog
 // verification (runFullCatalogSync) makes 1-20+ live Sefaria calls PER BOOK
-// across 6,598 books — tens of minutes — which does not fit in any tier's
+// across 6,598 books — tens of minutes — which does not fit in a serverless
 // function duration. runMetadataOnlySync is the one safe to run on a cron: it
 // only re-fetches the index tree and upserts title/category/name fields, with
 // NO per-book verification calls, so it finishes in seconds regardless of
