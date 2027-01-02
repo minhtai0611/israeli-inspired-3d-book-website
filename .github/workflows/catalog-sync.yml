@@ -1,0 +1,27 @@
+name: Weekly catalog sync
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the production metadata sync endpoint
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$SITE_URL" || -z "$CRON_SECRET" ]]; then
+            echo "Configure the SITE_URL Actions variable and CRON_SECRET Actions secret."
+            exit 1
+          fi
+          curl --fail --silent --show-error --retry 2 --max-time 120 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL%/}/api/cron/sync"
